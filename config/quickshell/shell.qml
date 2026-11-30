@@ -1,0 +1,222 @@
+//@ pragma UseQApplication
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import "services"
+import "modules/island"
+import "modules/dock"
+import "modules/launcher"
+import "modules/settings"
+import "modules/wallpaper"
+import "modules/lock"
+import "modules/session"
+import "modules/notifications"
+
+ShellRoot {
+    id: root
+
+    // Garante carregamento imediato da fonte Phosphor Icons mesmo antes do fc-cache
+    FontLoader {
+        source: Qt.resolvedUrl("assets/fonts/Phosphor.ttf")
+    }
+
+    property bool launcherOpen: false
+    property string launcherMode: "apps"
+    property bool settingsOpen: false
+    property bool wallpaperOpen: false
+    property bool sessionOpen: false
+    property bool lockOpen: false
+    signal islandCommand(string action)
+
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void {
+            if (!root.launcherOpen) root.launcherMode = "apps";
+            root.launcherOpen = !root.launcherOpen;
+        }
+        function open(): void {
+            root.launcherMode = "apps";
+            root.launcherOpen = true;
+        }
+        function clipboard(): void {
+            root.launcherMode = "clipboard";
+            root.launcherOpen = true;
+        }
+        function actions(): void {
+            root.launcherMode = "actions";
+            root.launcherOpen = true;
+        }
+        function close(): void { root.launcherOpen = false; }
+    }
+
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { root.settingsOpen = !root.settingsOpen; }
+        function open(): void { root.settingsOpen = true; }
+        function close(): void { root.settingsOpen = false; }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+        function toggle(): void { root.wallpaperOpen = !root.wallpaperOpen; }
+        function open(): void { root.wallpaperOpen = true; }
+        function close(): void { root.wallpaperOpen = false; }
+        function random(): void { Wallpaper.randomWallpaper(); }
+    }
+
+    IpcHandler {
+        target: "session"
+        function toggle(): void { root.sessionOpen = !root.sessionOpen; }
+        function open(): void { root.sessionOpen = true; }
+        function close(): void { root.sessionOpen = false; }
+    }
+
+    Timer {
+        id: lockDelayTimer
+        interval: 220
+        repeat: false
+        onTriggered: root.lockOpen = true
+    }
+
+    function lockSession(): void {
+        const hadOverlay = root.launcherOpen || root.settingsOpen || root.wallpaperOpen || root.sessionOpen;
+        root.launcherOpen = false;
+        root.settingsOpen = false;
+        root.wallpaperOpen = false;
+        root.sessionOpen = false;
+        if (root.lockOpen) return;
+        if (hadOverlay) {
+            lockDelayTimer.restart();
+        } else {
+            root.lockOpen = true;
+        }
+    }
+
+    IpcHandler {
+        target: "lock"
+        function lock(): void {
+            root.lockSession();
+        }
+    }
+
+    LockScreen {
+        locked: root.lockOpen
+        onUnlocked: {
+            lockDelayTimer.stop();
+            root.lockOpen = false;
+        }
+    }
+
+    Connections {
+        target: System
+        function onRequestLock() {
+            root.lockSession();
+        }
+    }
+
+    IpcHandler {
+        target: "island"
+        function toggle(): void { root.islandCommand("toggle"); }
+        function open(): void { root.islandCommand("open"); }
+        function close(): void { root.islandCommand("close"); }
+        function toggleRecord(): void { Activities.toggleRecording(); }
+        function testToast(kind: string): void { System.triggerTestToast(kind); }
+    }
+
+    IpcHandler {
+        target: "displays"
+        function refresh(): void { Displays.refresh(); }
+        function lidClosed(): void { Displays.notifyLidClosed(); }
+        function lidOpened(): void { Displays.notifyLidOpened(); }
+        function preset(name: string): void { Displays.applyLayoutPreset(name); }
+    }
+
+    IpcHandler {
+        target: "notifications"
+        function toggleDnd(): void { Notifications.toggleDnd(); }
+        function clearAll(): void { Notifications.clearAll(); }
+        function test(kind: string): void { Notifications.triggerTestNotification(kind); }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Scope {
+            required property var modelData
+            readonly property string targetOutput: Niri.focusedOutput !== "" ? Niri.focusedOutput : Displays.effectivePrimaryOutput
+            readonly property bool isTargetScreen: targetOutput === "" || modelData.name === targetOutput
+
+            WallpaperLayer {
+                screen: modelData
+            }
+
+            DynamicIsland {
+                id: islandInstance
+                screen: modelData
+                onOpenSettings: root.settingsOpen = true
+                onOpenSession: root.sessionOpen = true
+            }
+
+            NotificationOverlay {
+                screen: modelData
+            }
+
+            Connections {
+                target: root
+                function onIslandCommand(action) {
+                    if (action === "close") {
+                        islandInstance.expanded = false;
+                    } else if (action === "open" && isTargetScreen) {
+                        islandInstance.expanded = true;
+                    } else if (action === "toggle" && isTargetScreen) {
+                        islandInstance.expanded = !islandInstance.expanded;
+                    }
+                }
+            }
+
+            Dock {
+                screen: modelData
+                onToggleLauncher: {
+                    if (!root.launcherOpen) root.launcherMode = "apps";
+                    root.launcherOpen = !root.launcherOpen;
+                }
+            }
+
+            Launcher {
+                screen: modelData
+                initialMode: root.launcherMode
+                active: root.launcherOpen && isTargetScreen
+                onRequestClose: root.launcherOpen = false
+                onOpenSettings: root.settingsOpen = true
+                onOpenIsland: root.islandCommand("open")
+                onOpenWallpaper: root.wallpaperOpen = true
+                onOpenSession: root.sessionOpen = true
+                onOpenLock: root.lockSession()
+            }
+
+            SettingsWindow {
+                screen: modelData
+                active: root.settingsOpen && isTargetScreen
+                onRequestClose: root.settingsOpen = false
+                onOpenWallpaper: {
+                    root.settingsOpen = false;
+                    root.wallpaperOpen = true;
+                }
+                onRequestLock: root.lockSession()
+            }
+
+            WallpaperPicker {
+                screen: modelData
+                active: root.wallpaperOpen && isTargetScreen
+                onRequestClose: root.wallpaperOpen = false
+            }
+
+            SessionOverlay {
+                screen: modelData
+                active: root.sessionOpen && isTargetScreen
+                onRequestClose: root.sessionOpen = false
+                onRequestLock: root.lockSession()
+            }
+        }
+    }
+}

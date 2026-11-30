@@ -1,0 +1,87 @@
+// Integração Material Design 3 + quickshell-niri para o compositor Niri
+// Incluído em ~/.config/niri/config.kdl via: include "shell.kdl"
+
+spawn-at-startup "qs"
+
+// Carrega arranjo de monitores salvo pelo shell (quando existir)
+include optional=true "outputs.kdl"
+
+// Eventos da tampa do notebook (Modo Clamshell instantâneo)
+switch-events {
+    lid-close { spawn "qs" "ipc" "call" "displays" "lidClosed"; }
+    lid-open { spawn "qs" "ipc" "call" "displays" "lidOpened"; }
+}
+
+prefer-no-csd
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+layout {
+    gaps 12
+    center-focused-column "on-overflow"
+
+    focus-ring {
+        off
+    }
+
+    border {
+        on
+        width 2
+        active-color "#d0bcff"
+        inactive-color "#49454f"
+        urgent-color "#f2b8b5"
+    }
+
+    shadow {
+        on
+        softness 28
+        spread 2
+        offset x=0 y=6
+        color "#00000055"
+    }
+
+    struts {
+        top 4
+    }
+}
+
+animations {
+    workspace-switch {
+        spring damping-ratio=0.88 stiffness=900 epsilon=0.0001
+    }
+    horizontal-view-movement {
+        spring damping-ratio=0.88 stiffness=850 epsilon=0.0001
+    }
+    window-movement {
+        spring damping-ratio=0.88 stiffness=850 epsilon=0.0001
+    }
+    window-resize {
+        spring damping-ratio=0.90 stiffness=900 epsilon=0.0001
+    }
+    window-open {
+        duration-ms 180
+        curve "ease-out-cubic"
+    }
+    window-close {
+        duration-ms 150
+        curve "ease-out-quad"
+    }
+}
+
+window-rule {
+    geometry-corner-radius 16
+    clip-to-geometry true
+}
+
+binds {
+    // Acionado por toque único na tecla Super via keyd (leftmeta -> F13)
+    F13 hotkey-overlay-title="Abrir Launcher (Super)" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+Space hotkey-overlay-title="Abrir Launcher" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+V hotkey-overlay-title="Abrir Histórico do Clipboard" { spawn "qs" "ipc" "call" "launcher" "clipboard"; }
+    Mod+I hotkey-overlay-title="Expandir Ilha Dinâmica" { spawn "qs" "ipc" "call" "island" "toggle"; }
+    Mod+Comma hotkey-overlay-title="Configurações do Shell" { spawn "qs" "ipc" "call" "settings" "toggle"; }
+    Super+Alt+W hotkey-overlay-title="Galeria de Wallpapers" { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
+    Super+Alt+P hotkey-overlay-title="Menu de Sessão & Energia" { spawn "qs" "ipc" "call" "session" "toggle"; }
+}

@@ -1,0 +1,13 @@
+# Logs e arquivos temporários
+*.log
+*.tmp
+.DS_Store
+
+# Cache local / runtime
+.cache/
+__pycache__/
+
+# Estado local gerado em runtime (via symlink ~/.config/quickshell -> config/quickshell)
+config/quickshell/settings.json
+config/quickshell/wallpaper.json
+config/quickshell/palette.json
