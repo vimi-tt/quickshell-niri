@@ -268,6 +268,129 @@ Item {
         }
     }
 
+    // B2) Hover Card: Timer / Pomodoro ativo
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Tokens.spaceMd
+        spacing: 8
+        visible: root.hoverKind === "timer"
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.spaceSm
+
+            Rectangle {
+                implicitWidth: 38
+                implicitHeight: 38
+                radius: Tokens.radiusFull
+                color: Colors.withAlpha("#f59e0b", 0.18)
+
+                M3Icon {
+                    anchors.centerIn: parent
+                    name: "bolt"
+                    size: 18
+                    color: "#f59e0b"
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+
+                Text {
+                    text: Timers.label
+                    color: Tokens.islandSubtext
+                    font.family: Tokens.fontFamily
+                    font.pixelSize: Tokens.typeLabelSmall
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    text: Timers.remainingText
+                    color: Tokens.islandText
+                    font.family: Tokens.fontMono
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                }
+            }
+
+            Rectangle {
+                implicitWidth: 34
+                implicitHeight: 28
+                radius: Tokens.radiusFull
+                color: plusMinMouse.containsMouse ? Tokens.islandCardAltBg : Tokens.islandCardBg
+                Text {
+                    anchors.centerIn: parent
+                    text: "+1m"
+                    color: Tokens.islandText
+                    font.family: Tokens.fontMono
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                }
+                MouseArea {
+                    id: plusMinMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Timers.addMinute()
+                }
+            }
+
+            Rectangle {
+                implicitWidth: 28
+                implicitHeight: 28
+                radius: Tokens.radiusFull
+                color: Colors.withAlpha("#f59e0b", 0.22)
+                M3Icon {
+                    anchors.centerIn: parent
+                    name: Timers.running ? "pause" : "play"
+                    size: 14
+                    color: "#f59e0b"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Timers.togglePause()
+                }
+            }
+
+            Rectangle {
+                implicitWidth: 28
+                implicitHeight: 28
+                radius: Tokens.radiusFull
+                color: Colors.withAlpha("#ff453a", 0.22)
+                M3Icon {
+                    anchors.centerIn: parent
+                    name: "stop"
+                    size: 13
+                    color: "#ff453a"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Timers.stop()
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 5
+            radius: Tokens.radiusFull
+            color: Qt.rgba(1, 1, 1, 0.12)
+            Rectangle {
+                width: parent.width * Timers.progress
+                height: parent.height
+                radius: Tokens.radiusFull
+                color: "#f59e0b"
+                Behavior on width { NumberAnimation { duration: 250 } }
+            }
+        }
+    }
+
     // C) Hover Card: Mini-Player Interativo (foco no player + multi-player + seek)
     ColumnLayout {
         anchors.fill: parent
@@ -279,7 +402,7 @@ Item {
             Layout.fillWidth: true
             spacing: Tokens.spaceMd
 
-            // Capa + Título clicáveis para focar o player no Niri (igual basskibo/linux_dynamic_island)
+            // Apenas a capa é clicável para focar o player no Niri
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Tokens.spaceMd
@@ -345,12 +468,6 @@ Item {
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                         Layout.fillWidth: true
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.focusActivePlayer()
-                        }
                     }
 
                     Text {

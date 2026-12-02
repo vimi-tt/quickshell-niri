@@ -128,6 +128,25 @@ Singleton {
         else pinApp(appId);
     }
 
+    function canMovePinned(appId, delta) {
+        if (!appId) return false;
+        const idx = pinnedApps.findIndex(p => matchesAppId(p, appId));
+        if (idx < 0) return false;
+        const target = idx + delta;
+        return target >= 0 && target < pinnedApps.length;
+    }
+
+    function movePinned(appId, delta) {
+        if (!canMovePinned(appId, delta)) return;
+        const idx = pinnedApps.findIndex(p => matchesAppId(p, appId));
+        const next = pinnedApps.slice();
+        const swap = next[idx + delta];
+        next[idx + delta] = next[idx];
+        next[idx] = swap;
+        pinnedApps = next;
+        savePinned();
+    }
+
     Process {
         id: loadProc
         command: ["sh", "-c", "[ -r \"$1\" ] && cat \"$1\" || echo ''", "_", root.configFile]

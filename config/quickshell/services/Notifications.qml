@@ -16,6 +16,23 @@ Singleton {
     readonly property int count: items.length
     readonly property int popupCount: popups.length
 
+    function countForApp(appId, friendlyName) {
+        if (!appId || items.length === 0) return 0;
+        const friendly = (friendlyName || "").trim().toLowerCase();
+        let total = 0;
+        for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            const de = (it.desktopEntry || "").trim();
+            const an = (it.appName || "").trim();
+            if ((de && Apps.matchesAppId(appId, de))
+                || (an && Apps.matchesAppId(appId, an))
+                || (friendly && an.toLowerCase() === friendly)) {
+                total += 1;
+            }
+        }
+        return total;
+    }
+
     signal notificationArrived(var item)
 
     // Atualiza tempos relativos ("agora", "2 min") a cada 30s

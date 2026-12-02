@@ -78,18 +78,29 @@ ShellRoot {
         onTriggered: root.lockOpen = true
     }
 
-    function lockSession(): void {
+    function _closeOverlays(): bool {
         const hadOverlay = root.launcherOpen || root.settingsOpen || root.wallpaperOpen || root.sessionOpen;
         root.launcherOpen = false;
         root.settingsOpen = false;
         root.wallpaperOpen = false;
         root.sessionOpen = false;
+        return hadOverlay;
+    }
+
+    function lockSession(): void {
+        const hadOverlay = _closeOverlays();
         if (root.lockOpen) return;
         if (hadOverlay) {
             lockDelayTimer.restart();
         } else {
             root.lockOpen = true;
         }
+    }
+
+    function lockImmediately(): void {
+        _closeOverlays();
+        lockDelayTimer.stop();
+        root.lockOpen = true;
     }
 
     IpcHandler {
@@ -126,7 +137,12 @@ ShellRoot {
     IpcHandler {
         target: "displays"
         function refresh(): void { Displays.refresh(); }
-        function lidClosed(): void { Displays.notifyLidClosed(); }
+        function lidClosed(): void {
+            Displays.notifyLidClosed();
+            if (!Displays.clamshellInhibitActive) {
+                root.lockImmediately();
+            }
+        }
         function lidOpened(): void { Displays.notifyLidOpened(); }
         function preset(name: string): void { Displays.applyLayoutPreset(name); }
     }

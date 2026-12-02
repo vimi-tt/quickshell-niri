@@ -161,6 +161,12 @@ PanelWindow {
     exclusiveZone: 0
     color: "transparent"
     WlrLayershell.layer: popupOpen ? WlrLayer.Overlay : WlrLayer.Top
+    WlrLayershell.keyboardFocus: popupOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    Item {
+        focus: dockWindow.popupOpen
+        Keys.onEscapePressed: dockWindow.closePopup()
+    }
 
     // Máscara de entrada estável:
     // - Popover aberto -> scrim inteiro captura clique fora e hover no popover
@@ -239,9 +245,23 @@ PanelWindow {
             anchors.bottomMargin: dockWindow.shouldShow ? Settings.dockBottomMargin : -(Settings.dockIconSize + 48)
             anchors.horizontalCenter: parent.horizontalCenter
 
-            width: dockRow.implicitWidth + 24
+            readonly property int launcherOffset: Settings.dockShowLauncher ? 1 : 0
+            readonly property int runningOffset: launcherOffset + Apps.pinnedApps.length
+            readonly property int utilOffset: runningOffset + dockWindow.unpinnedRunningApps.length
+
+            function handleItemHover(idx, active) {
+                if (active) {
+                    dockWindow.hoveredIndex = idx;
+                    dockWindow.keepVisible();
+                } else if (dockWindow.hoveredIndex === idx) {
+                    dockWindow.hoveredIndex = -1;
+                    dockWindow.scheduleHide();
+                }
+            }
+
+            width: dockRow.implicitWidth + 28
             height: Settings.dockIconSize + 20
-            radius: Tokens.radiusXl
+            radius: Math.round(height * 0.44)
 
             color: Colors.withAlpha(Tokens.islandBg, Settings.surfaceOpacity)
             border.width: Settings.borderOpacity > 0.005 ? 1 : 0
@@ -274,9 +294,33 @@ PanelWindow {
         RowLayout {
             id: dockRow
             anchors.centerIn: parent
-            spacing: 6
+            spacing: 7
 
-            // 1. Apps fixados (persistidos em dock-pinned.json)
+            // 1. Launcher à esquerda (ponto de entrada principal)
+            DockUtilityItem {
+                visible: Settings.dockShowLauncher
+                icon: "apps"
+                label: "Aplicativos"
+                dockIndex: 0
+                hoveredIndex: dockWindow.hoveredIndex
+                popupOpen: dockWindow.popupOpen
+                onItemHovered: (idx, active) => dockContainer.handleItemHover(idx, active)
+                onTriggered: {
+                    dockWindow.closePopup();
+                    dockWindow.toggleLauncher();
+                }
+            }
+
+            Rectangle {
+                visible: Settings.dockShowLauncher && (Apps.pinnedApps.length > 0 || dockWindow.unpinnedRunningApps.length > 0)
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
+                implicitWidth: 1
+                implicitHeight: Math.round(Settings.dockIconSize * 0.52)
+                color: Qt.rgba(1, 1, 1, 0.14)
+            }
+
+            // 2. Apps fixados (persistidos em dock-pinned.json)
             Repeater {
                 model: Apps.pinnedApps
 
@@ -285,22 +329,14 @@ PanelWindow {
                     required property int index
 
                     appId: modelData
-                    dockIndex: index
+                    dockIndex: dockContainer.launcherOffset + index
                     hoveredIndex: dockWindow.hoveredIndex
                     openWindows: dockWindow.windowsForPinned(modelData)
                     isFocused: dockWindow.isPinnedFocused(modelData)
                     isPinned: true
                     popupOpen: dockWindow.popupOpen
 
-                    onItemHovered: (idx, active) => {
-                        if (active) {
-                            dockWindow.hoveredIndex = idx;
-                            dockWindow.keepVisible();
-                        } else if (dockWindow.hoveredIndex === idx) {
-                            dockWindow.hoveredIndex = -1;
-                            dockWindow.scheduleHide();
-                        }
-                    }
+                    onItemHovered: (idx, active) => dockContainer.handleItemHover(idx, active)
                     onRequestContextMenu: (aid, wins, pinned, cx) => dockWindow.openContextMenu(aid, wins, pinned, cx)
                     onRequestWindowPreview: (aid, wins, cx) => dockWindow.openWindowPreview(aid, wins, cx)
                 }
@@ -308,13 +344,15 @@ PanelWindow {
 
             // Divisor antes de apps em execução não fixados
             Rectangle {
-                visible: dockWindow.unpinnedRunningApps.length > 0
+                visible: Apps.pinnedApps.length > 0 && dockWindow.unpinnedRunningApps.length > 0
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
                 implicitWidth: 1
-                implicitHeight: 24
+                implicitHeight: Math.round(Settings.dockIconSize * 0.52)
                 color: Qt.rgba(1, 1, 1, 0.14)
             }
 
-            // 2. Apps em execução não fixados
+            // 3. Apps em execução não fixados
             Repeater {
                 model: dockWindow.unpinnedRunningApps
 
@@ -323,243 +361,59 @@ PanelWindow {
                     required property int index
 
                     appId: modelData.appId
-                    dockIndex: Apps.pinnedApps.length + index
+                    dockIndex: dockContainer.runningOffset + index
                     hoveredIndex: dockWindow.hoveredIndex
                     openWindows: modelData.windows
                     isFocused: modelData.isFocused
                     isPinned: false
                     popupOpen: dockWindow.popupOpen
 
-                    onItemHovered: (idx, active) => {
-                        if (active) {
-                            dockWindow.hoveredIndex = idx;
-                            dockWindow.keepVisible();
-                        } else if (dockWindow.hoveredIndex === idx) {
-                            dockWindow.hoveredIndex = -1;
-                            dockWindow.scheduleHide();
-                        }
-                    }
+                    onItemHovered: (idx, active) => dockContainer.handleItemHover(idx, active)
                     onRequestContextMenu: (aid, wins, pinned, cx) => dockWindow.openContextMenu(aid, wins, pinned, cx)
                     onRequestWindowPreview: (aid, wins, cx) => dockWindow.openWindowPreview(aid, wins, cx)
                 }
             }
 
-            // Divisor antes das utilidades (Lixeira, Launcher, Overview)
+            // Divisor antes das utilidades à direita (Overview, Lixeira)
             Rectangle {
-                visible: Settings.dockShowTrash || Settings.dockShowLauncher || Settings.dockShowOverview
+                visible: (Settings.dockShowOverview || Settings.dockShowTrash)
+                    && (Apps.pinnedApps.length > 0 || dockWindow.unpinnedRunningApps.length > 0 || Settings.dockShowLauncher)
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
                 implicitWidth: 1
-                implicitHeight: 24
+                implicitHeight: Math.round(Settings.dockIconSize * 0.52)
                 color: Qt.rgba(1, 1, 1, 0.14)
             }
 
-            // 3. Módulo Lixeira (Trash) estilo Dhruva com badge de contagem
-            Item {
-                id: trashBtn
-                visible: Settings.dockShowTrash
-                readonly property int myIdx: Apps.pinnedApps.length + dockWindow.unpinnedRunningApps.length
-                readonly property bool isHot: Settings.dockMagnification && dockWindow.hoveredIndex === myIdx
-
-                implicitWidth: Settings.dockIconSize
-                implicitHeight: Settings.dockIconSize
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: trashBtn.isHot ? -5 : 0
-                    width: Settings.dockIconSize
-                    height: Settings.dockIconSize
-                    radius: Tokens.radiusSm
-                    color: dockWindow.popupMode === "trash"
-                        ? Colors.withAlpha(Colors.primary, 0.22)
-                        : (trashMouse.containsMouse ? Tokens.islandCardAltBg : Tokens.islandCardBg)
-                    border.width: 1
-                    border.color: dockWindow.popupMode === "trash"
-                        ? Colors.withAlpha(Colors.primary, 0.5)
-                        : Qt.rgba(1, 1, 1, 0.06)
-                    scale: trashMouse.pressed ? 0.92 : (trashBtn.isHot ? 1.16 : 1.0)
-
-                    Behavior on scale { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.005 } }
-                    Behavior on anchors.verticalCenterOffset { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.2 } }
-                    Behavior on color { ColorAnimation { duration: Tokens.animFast } }
-
-                    M3StateLayer {
-                        hovered: trashMouse.containsMouse
-                        pressed: trashMouse.pressed
-                        stateColor: Tokens.islandText
-                    }
-
-                    M3Icon {
-                        anchors.centerIn: parent
-                        name: Trash.isEmpty ? "trash_can" : "trash"
-                        size: 19
-                        color: Trash.isEmpty ? Tokens.islandSubtext : Tokens.islandText
-                    }
-
-                    // Badge numérico quando há itens na Lixeira
-                    Rectangle {
-                        visible: !Trash.isEmpty
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.topMargin: -3
-                        anchors.rightMargin: -3
-                        implicitWidth: Math.max(16, trashBadgeTxt.implicitWidth + 6)
-                        height: 16
-                        radius: Tokens.radiusFull
-                        color: Colors.primary
-
-                        Text {
-                            id: trashBadgeTxt
-                            anchors.centerIn: parent
-                            text: Trash.itemCount > 99 ? "99+" : String(Trash.itemCount)
-                            color: Colors.onPrimaryColor
-                            font.family: Tokens.fontMono
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                        }
-                    }
-
-                    MouseArea {
-                        id: trashMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        cursorShape: Qt.PointingHandCursor
-
-                        onEntered: {
-                            dockWindow.hoveredIndex = trashBtn.myIdx;
-                            dockWindow.keepVisible();
-                        }
-                        onExited: {
-                            if (dockWindow.hoveredIndex === trashBtn.myIdx) dockWindow.hoveredIndex = -1;
-                        }
-                        onClicked: mouse => {
-                            const pos = trashBtn.mapToItem(null, trashBtn.width / 2, 0);
-                            if (mouse.button === Qt.RightButton) {
-                                dockWindow.openTrashMenu(pos.x);
-                            } else {
-                                dockWindow.openTrashMenu(pos.x);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. Botão do Launcher de Aplicativos
-            Item {
-                id: launcherBtn
-                visible: Settings.dockShowLauncher
-                readonly property int myIdx: Apps.pinnedApps.length + dockWindow.unpinnedRunningApps.length + 1
-                readonly property bool isHot: Settings.dockMagnification && dockWindow.hoveredIndex === myIdx
-
-                implicitWidth: Settings.dockIconSize
-                implicitHeight: Settings.dockIconSize
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: launcherBtn.isHot ? -5 : 0
-                    width: Settings.dockIconSize
-                    height: Settings.dockIconSize
-                    radius: Tokens.radiusSm
-                    color: launcherBtnMouse.containsMouse ? Tokens.islandCardAltBg : Tokens.islandCardBg
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.06)
-                    scale: launcherBtnMouse.pressed ? 0.92 : (launcherBtn.isHot ? 1.16 : 1.0)
-
-                    Behavior on scale { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.005 } }
-                    Behavior on anchors.verticalCenterOffset { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.2 } }
-                    Behavior on color { ColorAnimation { duration: Tokens.animFast } }
-
-                    M3StateLayer {
-                        hovered: launcherBtnMouse.containsMouse
-                        pressed: launcherBtnMouse.pressed
-                        stateColor: Tokens.islandText
-                    }
-
-                    M3Icon {
-                        anchors.centerIn: parent
-                        name: "apps"
-                        size: 19
-                        color: Tokens.islandText
-                    }
-
-                    MouseArea {
-                        id: launcherBtnMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: {
-                            dockWindow.hoveredIndex = launcherBtn.myIdx;
-                            dockWindow.keepVisible();
-                        }
-                        onExited: {
-                            if (dockWindow.hoveredIndex === launcherBtn.myIdx) dockWindow.hoveredIndex = -1;
-                        }
-                        onClicked: {
-                            dockWindow.closePopup();
-                            dockWindow.toggleLauncher();
-                        }
-                    }
-                }
-            }
-
-            // 5. Botão para abrir o Overview do Niri
-            Item {
-                id: overviewBtn
+            // 4. Overview do Niri
+            DockUtilityItem {
                 visible: Settings.dockShowOverview
-                readonly property int myIdx: Apps.pinnedApps.length + dockWindow.unpinnedRunningApps.length + 2
-                readonly property bool isHot: Settings.dockMagnification && dockWindow.hoveredIndex === myIdx
-
-                implicitWidth: Settings.dockIconSize
-                implicitHeight: Settings.dockIconSize
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    anchors.verticalCenterOffset: overviewBtn.isHot ? -5 : 0
-                    width: Settings.dockIconSize
-                    height: Settings.dockIconSize
-                    radius: Niri.overviewOpen ? Tokens.radiusFull : Tokens.radiusSm
-                    color: Niri.overviewOpen
-                        ? Colors.primaryContainer
-                        : (overviewBtnMouse.containsMouse ? Tokens.islandCardAltBg : Tokens.islandCardBg)
-                    border.width: Niri.overviewOpen ? 0 : 1
-                    border.color: Qt.rgba(1, 1, 1, 0.06)
-                    scale: overviewBtnMouse.pressed ? 0.92 : (overviewBtn.isHot ? 1.16 : 1.0)
-
-                    Behavior on color { ColorAnimation { duration: Tokens.animFast } }
-                    Behavior on radius { NumberAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic } }
-                    Behavior on scale { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.005 } }
-                    Behavior on anchors.verticalCenterOffset { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.2 } }
-
-                    M3StateLayer {
-                        hovered: overviewBtnMouse.containsMouse
-                        pressed: overviewBtnMouse.pressed
-                        stateColor: Niri.overviewOpen ? Colors.onPrimaryContainerColor : Tokens.islandText
-                    }
-
-                    M3Icon {
-                        anchors.centerIn: parent
-                        name: "overview"
-                        size: 19
-                        color: Niri.overviewOpen ? Colors.onPrimaryContainerColor : Tokens.islandText
-                    }
-
-                    MouseArea {
-                        id: overviewBtnMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: {
-                            dockWindow.hoveredIndex = overviewBtn.myIdx;
-                            dockWindow.keepVisible();
-                        }
-                        onExited: {
-                            if (dockWindow.hoveredIndex === overviewBtn.myIdx) dockWindow.hoveredIndex = -1;
-                        }
-                        onClicked: {
-                            dockWindow.closePopup();
-                            Niri.toggleOverview();
-                        }
-                    }
+                icon: "overview"
+                label: "Overview"
+                dockIndex: dockContainer.utilOffset
+                hoveredIndex: dockWindow.hoveredIndex
+                active: Niri.overviewOpen
+                popupOpen: dockWindow.popupOpen
+                onItemHovered: (idx, active) => dockContainer.handleItemHover(idx, active)
+                onTriggered: {
+                    dockWindow.closePopup();
+                    Niri.toggleOverview();
                 }
+            }
+
+            // 5. Lixeira (Trash) com badge numérico
+            DockUtilityItem {
+                visible: Settings.dockShowTrash
+                icon: Trash.isEmpty ? "trash_can" : "trash"
+                label: "Lixeira"
+                dockIndex: dockContainer.utilOffset + (Settings.dockShowOverview ? 1 : 0)
+                hoveredIndex: dockWindow.hoveredIndex
+                active: dockWindow.popupMode === "trash"
+                mutedIcon: Trash.isEmpty
+                badgeCount: Trash.isEmpty ? 0 : Trash.itemCount
+                popupOpen: dockWindow.popupOpen
+                onItemHovered: (idx, active) => dockContainer.handleItemHover(idx, active)
+                onTriggered: (button, centerX) => dockWindow.openTrashMenu(centerX)
             }
         }
         }

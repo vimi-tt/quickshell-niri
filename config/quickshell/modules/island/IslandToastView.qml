@@ -15,6 +15,9 @@ RowLayout {
         if (kind === "charging") return "#34d399";
         if (kind === "battery_low") return Colors.error;
         if (kind === "bt_connected") return Colors.primary;
+        if (kind === "timer_done") return "#f59e0b";
+        if (kind === "ocr_done") return "#34d399";
+        if (kind === "kdeconnect") return Colors.primary;
         return Tokens.islandSubtext;
     }
 
@@ -23,6 +26,9 @@ RowLayout {
         if (kind === "unplugged") return "battery";
         if (kind === "battery_low") return "battery_alert";
         if (kind === "bt_connected") return "bluetooth_connect";
+        if (kind === "timer_done") return "bolt";
+        if (kind === "ocr_done") return "copy";
+        if (kind === "kdeconnect") return "swap";
         return "bluetooth_off";
     }
 

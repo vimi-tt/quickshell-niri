@@ -184,7 +184,10 @@ ColumnLayout {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Audio.refreshSinks()
+                    onClicked: {
+                        Audio.refreshSinks();
+                        Audio.refreshSinkInputs();
+                    }
                 }
             }
         }
@@ -218,7 +221,7 @@ ColumnLayout {
         ListView {
             visible: Audio.sinks.length > 0
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: Math.min(180, Audio.sinks.length * 56)
             clip: true
             spacing: 6
             model: Audio.sinks
@@ -281,6 +284,123 @@ ColumnLayout {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: Audio.setDefaultSink(sinkRow.modelData.name)
+                }
+            }
+        }
+
+        // Separador + Mixer por App
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Text {
+                text: "Volume por app"
+                color: Tokens.islandSubtext
+                font.family: Tokens.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+            }
+
+            Item { Layout.fillWidth: true }
+
+            Text {
+                text: Audio.sinkInputs.length === 0 ? "Nenhum app tocando" : (Audio.sinkInputs.length + " ativo(s)")
+                color: Tokens.islandSubtext
+                font.family: Tokens.fontMono
+                font.pixelSize: 10
+            }
+        }
+
+        ListView {
+            visible: Audio.sinkInputs.length > 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            spacing: 6
+            model: Audio.sinkInputs
+
+            delegate: Rectangle {
+                id: appAudioRow
+                required property var modelData
+                width: ListView.view.width
+                height: 62
+                radius: Tokens.radiusMd
+                color: Tokens.islandCardBg
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.06)
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    anchors.topMargin: 8
+                    anchors.bottomMargin: 8
+                    spacing: 4
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            text: appAudioRow.modelData.appName
+                            color: Tokens.islandText
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: Tokens.typeBodySmall
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            visible: appAudioRow.modelData.mediaName !== ""
+                            text: "· " + appAudioRow.modelData.mediaName
+                            color: Tokens.islandSubtext
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: 10
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Item {
+                            visible: appAudioRow.modelData.mediaName === ""
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: appAudioRow.modelData.muted ? "Mudo" : Math.round(appAudioRow.modelData.volume * 100) + "%"
+                            color: appAudioRow.modelData.muted ? Colors.error : Tokens.islandSubtext
+                            font.family: Tokens.fontMono
+                            font.pixelSize: 10
+                            font.weight: Font.Bold
+                        }
+
+                        Rectangle {
+                            implicitWidth: 22
+                            implicitHeight: 22
+                            radius: Tokens.radiusFull
+                            color: appMuteMouse.containsMouse ? Tokens.islandCardAltBg : "transparent"
+
+                            M3Icon {
+                                anchors.centerIn: parent
+                                name: appAudioRow.modelData.muted ? "volume_mute" : "volume_high"
+                                size: 13
+                                color: appAudioRow.modelData.muted ? Colors.error : Tokens.islandText
+                            }
+
+                            MouseArea {
+                                id: appMuteMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Audio.toggleSinkInputMute(appAudioRow.modelData.index)
+                            }
+                        }
+                    }
+
+                    M3Slider {
+                        Layout.fillWidth: true
+                        value: appAudioRow.modelData.muted ? 0 : Math.min(1.0, appAudioRow.modelData.volume)
+                        onMoved: v => Audio.setSinkInputVolume(appAudioRow.modelData.index, v)
+                    }
                 }
             }
         }
@@ -723,6 +843,40 @@ ColumnLayout {
                     asynchronous: true
                     smooth: true
                 }
+
+                // Apenas a capa abre/foca o app de música
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.activePlayer !== null
+                    color: Qt.rgba(0, 0, 0, ccArtMouse.containsMouse ? 0.45 : 0.0)
+                    Behavior on color { ColorAnimation { duration: Tokens.animInstant } }
+
+                    M3Icon {
+                        anchors.centerIn: parent
+                        name: "open_external"
+                        size: 18
+                        color: "#ffffff"
+                        opacity: ccArtMouse.containsMouse ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: Tokens.animInstant } }
+                    }
+                }
+
+                MouseArea {
+                    id: ccArtMouse
+                    anchors.fill: parent
+                    enabled: root.activePlayer !== null
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (!root.activePlayer) return;
+                        const hint = root.activePlayer.desktopEntry || root.activePlayer.identity || "";
+                        const focused = Niri.focusApp(hint);
+                        if (!focused && root.activePlayer.canRaise) {
+                            root.activePlayer.raise();
+                        }
+                        root.requestClose();
+                    }
+                }
             }
 
             ColumnLayout {
@@ -742,27 +896,6 @@ ColumnLayout {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
-
-                    // Mini Cava animado ao lado do título
-                    Row {
-                        visible: root.activePlayer !== null && root.activePlayer.isPlaying
-                        spacing: 2
-                        Layout.alignment: Qt.AlignVCenter
-
-                        Repeater {
-                            model: 6
-                            delegate: Rectangle {
-                                required property int index
-                                width: 2.5
-                                height: 4 + (Cava.bars[index * 2] || 0.1) * 14
-                                radius: Tokens.radiusFull
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: Colors.primary
-
-                                Behavior on height { NumberAnimation { duration: 75 } }
-                            }
-                        }
-                    }
                 }
 
                 Text {
@@ -772,6 +905,17 @@ ColumnLayout {
                     color: Colors.onSurfaceVariant
                     font.family: Tokens.fontFamily
                     font.pixelSize: Tokens.typeBodySmall
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    visible: root.activePlayer !== null && Lyrics.hasSynced && Lyrics.currentLine !== ""
+                    text: Lyrics.currentLine
+                    color: Colors.primary
+                    font.family: Tokens.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -941,6 +1085,16 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+
+            M3Slider {
+                Layout.fillWidth: true
+                visible: Audio.micReady
+                icon: Audio.micMuted || Audio.micVolume <= 0.01 ? "mic_off" : "mic"
+                value: Audio.micVolume
+                muted: Audio.micMuted
+                onMoved: val => Audio.setMicVolume(val)
+                onIconClicked: Audio.toggleMicMute()
             }
 
             M3Slider {

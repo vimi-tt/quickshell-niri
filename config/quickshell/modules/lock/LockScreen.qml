@@ -78,6 +78,18 @@ Scope {
     }
 
     Timer {
+        interval: 250
+        running: lockRoot.locked && Settings.lockShowMedia && lockRoot.activePlayer !== null && lockRoot.activePlayer.playbackState === MprisPlaybackState.Playing
+        repeat: true
+        onTriggered: {
+            if (lockRoot.activePlayer) {
+                Lyrics.syncTrack(lockRoot.activePlayer.trackTitle || "", lockRoot.activePlayer.trackArtist || "", lockRoot.activePlayer.length || 0);
+                Lyrics.updatePosition(lockRoot.activePlayer.position || 0);
+            }
+        }
+    }
+
+    Timer {
         id: confirmResetTimer
         interval: 3500
         onTriggered: lockRoot.confirmPower = ""
@@ -385,8 +397,12 @@ Scope {
                         }
 
                         Text {
-                            text: lockRoot.activePlayer ? (lockRoot.activePlayer.trackArtist || "") : ""
-                            color: Qt.rgba(245 / 255, 245 / 255, 247 / 255, 0.65)
+                            text: (Lyrics.hasSynced && Lyrics.currentLine !== "")
+                                ? Lyrics.currentLine
+                                : (lockRoot.activePlayer ? (lockRoot.activePlayer.trackArtist || "") : "")
+                            color: (Lyrics.hasSynced && Lyrics.currentLine !== "")
+                                ? Colors.primary
+                                : Qt.rgba(245 / 255, 245 / 255, 247 / 255, 0.65)
                             font.family: Tokens.fontFamily
                             font.pixelSize: 11
                             elide: Text.ElideRight

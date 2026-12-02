@@ -57,12 +57,14 @@ QtObject {
     readonly property int islandHoverMediaHeight: 132
     readonly property int islandOsdWidth: 284
     readonly property int islandOsdHeight: 44
+    readonly property int islandKeyLockWidth: 244
+    readonly property int islandKeyLockHeight: 44
     readonly property int islandToastWidth: 316
     readonly property int islandToastHeight: 56
     readonly property int islandNotifWidth: 380
     readonly property int islandNotifHeight: 74
     readonly property int islandExpandedWidth: 476
-    readonly property int islandExpandedHeight: 540
+    readonly property int islandExpandedHeight: 580
     readonly property int islandTopMargin: 8
 
     // Física Spring (estilo iOS/macOS)

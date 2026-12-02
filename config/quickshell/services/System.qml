@@ -46,13 +46,27 @@ Singleton {
     property int gpuTempCelsius: 0
     property string tempSource: "CPU"
     property string uptimeText: ""
+    property int diskPercent: 0
+    property string diskText: ""
+    property real netRxBps: 0
+    property real netTxBps: 0
     property real _prevCpuTotal: 0
     property real _prevCpuIdle: 0
+    property real _prevNetRx: 0
+    property real _prevNetTx: 0
+    property double _prevNetTs: 0
+
+    function formatSpeed(bps) {
+        if (bps >= 1048576) return (bps / 1048576).toFixed(1) + " MB/s";
+        if (bps >= 1024) return Math.round(bps / 1024) + " KB/s";
+        return Math.round(bps) + " B/s";
+    }
 
     // Sinais para toasts transitórios na Dynamic Island
     signal chargingToast(bool charging, int percent)
     signal lowBatteryToast(int percent)
     signal bluetoothDeviceToast(bool connected, string deviceName, int batteryPercent)
+    signal ocrToast(bool ok, string preview)
 
     property bool _batInitialized: false
     property bool _lowBatWarned: false
@@ -145,7 +159,9 @@ Singleton {
             "  done; " +
             "fi; " +
             "up=$(awk '{h=int($1/3600); m=int(($1%3600)/60); printf \"%dh %02dm\", h, m}' /proc/uptime); " +
-            "printf '%s|%s|%s|%s|%s|%s\\n' \"$cpu\" \"$ram\" \"$cputemp\" \"$gputemp\" \"$src\" \"$up\""
+            "dsk=$(df -BG / 2>/dev/null | awk 'NR==2{gsub(/G/,\"\",$3); gsub(/G/,\"\",$2); gsub(/%/,\"\",$5); printf \"%s|%s/%sG\", $5, $3, $2}'); " +
+            "net=$(awk 'NR>2 && $1 !~ /^lo:/ {rx+=$2; tx+=$10} END{printf \"%.0f|%.0f\", rx, tx}' /proc/net/dev); " +
+            "printf '%s|%s|%s|%s|%s|%s|%s|%s\\n' \"$cpu\" \"$ram\" \"$cputemp\" \"$gputemp\" \"$src\" \"$up\" \"$dsk\" \"$net\""
         ]
         stdout: SplitParser {
             onRead: data => {
@@ -168,6 +184,56 @@ Singleton {
                 root.gpuTempCelsius = parseInt(parts[6], 10) || 0;
                 root.tempSource = parts[7] || "CPU";
                 root.uptimeText = parts[8] || "";
+
+                if (parts.length >= 11) {
+                    root.diskPercent = Math.max(0, Math.min(100, parseInt(parts[9], 10) || 0));
+                    root.diskText = parts[10] || "";
+                }
+                if (parts.length >= 13) {
+                    const rx = parseFloat(parts[11]) || 0;
+                    const tx = parseFloat(parts[12]) || 0;
+                    const nowTs = Date.now();
+                    if (root._prevNetTs > 0 && nowTs > root._prevNetTs) {
+                        const dtSec = (nowTs - root._prevNetTs) / 1000.0;
+                        root.netRxBps = Math.max(0, (rx - root._prevNetRx) / dtSec);
+                        root.netTxBps = Math.max(0, (tx - root._prevNetTx) / dtSec);
+                    }
+                    root._prevNetRx = rx;
+                    root._prevNetTx = tx;
+                    root._prevNetTs = nowTs;
+                }
+            }
+        }
+    }
+
+    function captureOcr() {
+        if (ocrProc.running) return;
+        ocrProc.running = true;
+    }
+
+    Process {
+        id: ocrProc
+        command: [
+            "sh", "-c",
+            "geom=$(slurp 2>/dev/null) || exit 0; " +
+            "txt=$(grim -g \"$geom\" - 2>/dev/null | (tesseract stdin stdout -l por+eng 2>/dev/null || tesseract stdin stdout 2>/dev/null)); " +
+            "clean=$(printf '%s' \"$txt\" | sed '/^[[:space:]]*$/d'); " +
+            "if [ -n \"$clean\" ]; then " +
+            "  printf '%s' \"$clean\" | wl-copy; " +
+            "  printf 'OK|%s\\n' \"$(printf '%s' \"$clean\" | tr '\\n' ' ' | cut -c1-60)\"; " +
+            "else " +
+            "  echo 'EMPTY|'; " +
+            "fi"
+        ]
+        stdout: SplitParser {
+            onRead: data => {
+                const raw = (data || "").trim();
+                if (!raw) return;
+                if (raw.startsWith("OK|")) {
+                    root.ocrToast(true, raw.slice(3).trim());
+                } else if (raw.startsWith("EMPTY|")) {
+                    root.ocrToast(false, "Nenhum texto detectado");
+                }
             }
         }
     }

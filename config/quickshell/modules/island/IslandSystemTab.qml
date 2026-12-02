@@ -82,7 +82,7 @@ ColumnLayout {
         return Colors.primary;
     }
 
-    spacing: 14
+    spacing: 9
 
     // 1. Telemetria do Sistema (CPU, RAM, Temp + Uptime)
     ColumnLayout {
@@ -118,7 +118,7 @@ ColumnLayout {
             // CPU
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 70
+                implicitHeight: 62
                 radius: Tokens.radiusMd
                 color: Tokens.islandCardBg
                 border.width: 1
@@ -176,7 +176,7 @@ ColumnLayout {
             // RAM
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 70
+                implicitHeight: 62
                 radius: Tokens.radiusMd
                 color: Tokens.islandCardBg
                 border.width: 1
@@ -234,7 +234,7 @@ ColumnLayout {
             // Temperatura
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 70
+                implicitHeight: 62
                 radius: Tokens.radiusMd
                 color: Tokens.islandCardBg
                 border.width: 1
@@ -287,6 +287,74 @@ ColumnLayout {
                         color: Tokens.islandSubtext
                         font.family: System.gpuTempCelsius > 0 ? Tokens.fontMono : Tokens.fontFamily
                         font.pixelSize: 10
+                    }
+                }
+            }
+        }
+
+        // Disco (/) e Rede (↓ / ↑) compactos
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 28
+                radius: Tokens.radiusSm
+                color: Tokens.islandCardBg
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.06)
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 6
+                    Text {
+                        text: "Disco"
+                        color: Tokens.islandSubtext
+                        font.family: Tokens.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: System.diskText ? (System.diskText + " (" + System.diskPercent + "%)") : "--"
+                        color: Tokens.islandText
+                        font.family: Tokens.fontMono
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 28
+                radius: Tokens.radiusSm
+                color: Tokens.islandCardBg
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.06)
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 6
+                    Text {
+                        text: "Rede"
+                        color: Tokens.islandSubtext
+                        font.family: Tokens.fontFamily
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: "↓" + System.formatSpeed(System.netRxBps) + " ↑" + System.formatSpeed(System.netTxBps)
+                        color: Tokens.islandText
+                        font.family: Tokens.fontMono
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
                     }
                 }
             }
@@ -435,7 +503,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             columns: 7
-            rowSpacing: 3
+            rowSpacing: 1
             columnSpacing: 2
 
             Repeater {
@@ -443,12 +511,12 @@ ColumnLayout {
                 delegate: Item {
                     required property var modelData
                     Layout.fillWidth: true
-                    implicitHeight: 26
+                    implicitHeight: 22
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 26
-                        height: 26
+                        width: 22
+                        height: 22
                         radius: Tokens.radiusFull
                         color: modelData.today ? Colors.primary : "transparent"
 
@@ -464,6 +532,163 @@ ColumnLayout {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // 2b. Timers rápidos (5m, 15m, 25m Pomodoro, 45m)
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            text: Timers.active ? ("Timer · " + Timers.remainingText) : "Timers"
+            color: Timers.active ? "#f59e0b" : Tokens.islandSubtext
+            font.family: Timers.active ? Tokens.fontMono : Tokens.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
+        }
+
+        Item { Layout.fillWidth: true }
+
+        Repeater {
+            model: [
+                { min: 5, text: "5m", label: "Pausa 5m" },
+                { min: 15, text: "15m", label: "Foco 15m" },
+                { min: 25, text: "25m", label: "Pomodoro" },
+                { min: 45, text: "45m", label: "Foco 45m" }
+            ]
+            delegate: Rectangle {
+                required property var modelData
+                implicitWidth: presetTxt.implicitWidth + 14
+                implicitHeight: 24
+                radius: Tokens.radiusFull
+                color: presetMouse.containsMouse ? Colors.withAlpha("#f59e0b", 0.22) : Tokens.islandCardBg
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.06)
+
+                Text {
+                    id: presetTxt
+                    anchors.centerIn: parent
+                    text: modelData.text
+                    color: Tokens.islandText
+                    font.family: Tokens.fontMono
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                }
+
+                MouseArea {
+                    id: presetMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Timers.startPreset(modelData.min, modelData.label)
+                }
+            }
+        }
+
+        Rectangle {
+            visible: Timers.active
+            implicitWidth: 24
+            implicitHeight: 24
+            radius: Tokens.radiusFull
+            color: Colors.withAlpha("#ff453a", 0.2)
+            M3Icon {
+                anchors.centerIn: parent
+                name: "stop"
+                size: 11
+                color: "#ff453a"
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Timers.stop()
+            }
+        }
+    }
+
+    // 2c. KDE Connect (quando houver dispositivo pareado e acessível)
+    RowLayout {
+        visible: KdeConnect.primaryDevice !== null
+        Layout.fillWidth: true
+        spacing: 6
+
+        M3Icon {
+            name: "swap"
+            size: 13
+            color: Colors.primary
+        }
+
+        Text {
+            text: KdeConnect.primaryDevice ? KdeConnect.primaryDevice.name : ""
+            color: Tokens.islandText
+            font.family: Tokens.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
+
+        Text {
+            visible: KdeConnect.batteryPercent >= 0
+            text: (KdeConnect.batteryCharging ? "⚡" : "") + KdeConnect.batteryPercent + "%"
+            color: KdeConnect.batteryCharging ? "#34d399" : Tokens.islandSubtext
+            font.family: Tokens.fontMono
+            font.pixelSize: 10
+            font.weight: Font.Bold
+        }
+
+        Rectangle {
+            implicitWidth: kdeClipTxt.implicitWidth + 14
+            implicitHeight: 24
+            radius: Tokens.radiusFull
+            color: kdeClipMouse.containsMouse ? Colors.withAlpha(Colors.primary, 0.22) : Tokens.islandCardBg
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.06)
+
+            Text {
+                id: kdeClipTxt
+                anchors.centerIn: parent
+                text: "Enviar Clip"
+                color: Tokens.islandText
+                font.family: Tokens.fontFamily
+                font.pixelSize: 10
+                font.weight: Font.Medium
+            }
+
+            MouseArea {
+                id: kdeClipMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: KdeConnect.sendClipboard()
+            }
+        }
+
+        Rectangle {
+            implicitWidth: kdeRingTxt.implicitWidth + 14
+            implicitHeight: 24
+            radius: Tokens.radiusFull
+            color: kdeRingMouse.containsMouse ? Colors.withAlpha(Colors.primary, 0.22) : Tokens.islandCardBg
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.06)
+
+            Text {
+                id: kdeRingTxt
+                anchors.centerIn: parent
+                text: "Tocar"
+                color: Tokens.islandText
+                font.family: Tokens.fontFamily
+                font.pixelSize: 10
+                font.weight: Font.Medium
+            }
+
+            MouseArea {
+                id: kdeRingMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: KdeConnect.ringDevice()
             }
         }
     }
@@ -484,7 +709,8 @@ ColumnLayout {
             model: [
                 { id: "region", label: "Região", icon: "screenshot" },
                 { id: "screen", label: "Tela", icon: "monitor" },
-                { id: "window", label: "Janela", icon: "overview" }
+                { id: "window", label: "Janela", icon: "overview" },
+                { id: "ocr", label: "OCR", icon: "copy" }
             ]
 
             delegate: Rectangle {
@@ -527,7 +753,8 @@ ColumnLayout {
                         root.requestClose();
                         if (capBtn.modelData.id === "region") Niri.screenshotRegion();
                         else if (capBtn.modelData.id === "screen") Niri.screenshotScreen();
-                        else Niri.screenshotWindow();
+                        else if (capBtn.modelData.id === "window") Niri.screenshotWindow();
+                        else System.captureOcr();
                     }
                 }
             }

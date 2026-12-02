@@ -17,6 +17,7 @@ Item {
 
     readonly property bool isRunning: openWindows.length > 0
     readonly property string label: Apps.nameFor(appId)
+    readonly property int notifCount: Notifications.countForApp(appId, label)
 
     // Onda de magnificação estilo Dhruva (ícone focado + vizinhos)
     readonly property int hoverDistance: (Settings.dockMagnification && hoveredIndex >= 0) ? Math.abs(dockIndex - hoveredIndex) : 99
@@ -139,6 +140,42 @@ Item {
             anchors.centerIn: parent
             source: Apps.iconFor(root.appId)
             implicitSize: 28
+        }
+
+        // Badge numérico de notificações pendentes do app
+        Rectangle {
+            visible: root.notifCount > 0
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: -3
+            anchors.rightMargin: -3
+            implicitWidth: Math.max(16, notifBadgeTxt.implicitWidth + 6)
+            height: 16
+            radius: Tokens.radiusFull
+            color: Colors.error
+
+            Text {
+                id: notifBadgeTxt
+                anchors.centerIn: parent
+                text: root.notifCount > 9 ? "9+" : String(root.notifCount)
+                color: Colors.onErrorColor
+                font.family: Tokens.fontMono
+                font.pixelSize: 9
+                font.weight: Font.Bold
+            }
+        }
+
+        WheelHandler {
+            enabled: root.openWindows.length > 1
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                if (event.angleDelta.y === 0) return;
+                const step = event.angleDelta.y > 0 ? -1 : 1;
+                const focusedIdx = root.openWindows.findIndex(w => w.is_focused || (Niri.focusedWindow && Niri.focusedWindow.id === w.id));
+                const baseIdx = focusedIdx >= 0 ? focusedIdx : 0;
+                const nextIdx = (baseIdx + step + root.openWindows.length) % root.openWindows.length;
+                Niri.focusWindow(root.openWindows[nextIdx].id);
+            }
         }
 
         MouseArea {

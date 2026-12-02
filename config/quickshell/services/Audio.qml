@@ -15,10 +15,12 @@ Singleton {
     readonly property bool muted: ready ? sink.audio.muted : false
 
     readonly property bool micReady: source !== null && source.audio !== null
+    readonly property real micVolume: micReady ? Math.max(0, Math.min(1.0, source.audio.volume)) : 0.0
     readonly property bool micMuted: micReady ? source.audio.muted : false
 
-    // Saídas de áudio (PipeWire / pactl)
+    // Saídas de áudio e streams por app (PipeWire / pactl)
     property var sinks: []
+    property var sinkInputs: []
     property string defaultSinkName: ""
     property string defaultSinkLabel: "Saída de Áudio"
 
@@ -70,6 +72,11 @@ Singleton {
         sink.audio.muted = !sink.audio.muted;
     }
 
+    function setMicVolume(val) {
+        if (!micReady) return;
+        source.audio.volume = Math.max(0, Math.min(1.0, val));
+    }
+
     function toggleMicMute() {
         if (!micReady) return;
         source.audio.muted = !source.audio.muted;
@@ -78,6 +85,37 @@ Singleton {
 
     function refreshSinks() {
         if (!sinksProc.running) sinksProc.running = true;
+    }
+
+    function refreshSinkInputs() {
+        if (!sinkInputsProc.running) sinkInputsProc.running = true;
+    }
+
+    function setSinkInputVolume(index, val) {
+        const clamped = Math.max(0, Math.min(Settings.maxVolume, val));
+        const pct = Math.round(clamped * 100);
+        Quickshell.execDetached(["pactl", "set-sink-input-volume", String(index), pct + "%"]);
+        const updated = [];
+        for (let i = 0; i < sinkInputs.length; i++) {
+            const item = sinkInputs[i];
+            if (item.index === index) {
+                updated.push({
+                    index: item.index,
+                    appName: item.appName,
+                    mediaName: item.mediaName,
+                    volume: clamped,
+                    muted: item.muted
+                });
+            } else {
+                updated.push(item);
+            }
+        }
+        sinkInputs = updated;
+    }
+
+    function toggleSinkInputMute(index) {
+        Quickshell.execDetached(["pactl", "set-sink-input-mute", String(index), "toggle"]);
+        sinkInputRefreshTimer.restart();
     }
 
     function setDefaultSink(sinkName) {
@@ -101,7 +139,59 @@ Singleton {
         onTriggered: root.refreshSinks()
     }
 
-    Component.onCompleted: refreshSinks()
+    Timer {
+        id: sinkInputRefreshTimer
+        interval: 220
+        repeat: false
+        onTriggered: root.refreshSinkInputs()
+    }
+
+    Component.onCompleted: {
+        refreshSinks();
+        refreshSinkInputs();
+    }
+
+    Process {
+        id: sinkInputsProc
+        command: ["sh", "-c", "pactl -f json list sink-inputs 2>/dev/null || echo '[]'"]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = (text || "").trim();
+                if (!raw) {
+                    root.sinkInputs = [];
+                    return;
+                }
+                try {
+                    const arr = JSON.parse(raw);
+                    const out = [];
+                    for (const item of arr) {
+                        const props = item.properties || {};
+                        const appName = props["application.name"] || props["node.name"] || "App";
+                        const mediaName = props["media.name"] || "";
+                        let vol = 1.0;
+                        if (item.volume) {
+                            const keys = Object.keys(item.volume);
+                            if (keys.length > 0 && item.volume[keys[0]] && item.volume[keys[0]].value_percent) {
+                                const parsedPct = parseInt(String(item.volume[keys[0]].value_percent).replace("%", ""), 10);
+                                if (!isNaN(parsedPct)) vol = Math.max(0, Math.min(1.5, parsedPct / 100.0));
+                            }
+                        }
+                        out.push({
+                            index: item.index,
+                            appName: appName,
+                            mediaName: mediaName !== appName ? mediaName : "",
+                            volume: vol,
+                            muted: !!item.mute
+                        });
+                    }
+                    root.sinkInputs = out;
+                } catch (e) {
+                    root.sinkInputs = [];
+                }
+            }
+        }
+    }
 
     Process {
         id: sinksProc

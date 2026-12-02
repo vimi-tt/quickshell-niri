@@ -12,11 +12,20 @@ Item {
     property string liveKind: "none" // "recording" | "download" | "media" | "none"
     property string clockText: ""
 
+    TextMetrics {
+        id: mediaTitleMetrics
+        font.family: Tokens.fontFamily
+        font.pixelSize: Tokens.typeLabelSmall
+        font.weight: Font.Medium
+        text: root.activePlayer ? (root.activePlayer.trackTitle || "Tocando") : ""
+    }
+
     readonly property int contentImplicitWidth: {
-        if (liveKind === "recording") return recRow.implicitWidth;
-        if (liveKind === "download") return dlRow.implicitWidth;
-        if (liveKind === "media") return mediaRow.implicitWidth;
-        return idleRow.implicitWidth;
+        if (liveKind === "recording") return Math.ceil(recRow.implicitWidth);
+        if (liveKind === "download") return Math.ceil(dlRow.implicitWidth);
+        if (liveKind === "timer") return Math.ceil(timerRow.implicitWidth);
+        if (liveKind === "media") return Math.ceil(22 + 8 + mediaTitleMetrics.advanceWidth + 8 + 22 + 20);
+        return Math.ceil(idleRow.implicitWidth);
     }
 
     // 1. Idle ultra-minimalista (apenas relógio + indicadores pontuais)
@@ -162,6 +171,43 @@ Item {
         }
     }
 
+    // 3b. Live: Timer / Pomodoro ativo
+    RowLayout {
+        id: timerRow
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Tokens.spaceMd
+        anchors.rightMargin: Tokens.spaceMd
+        spacing: Tokens.spaceSm
+        visible: root.liveKind === "timer"
+
+        Rectangle {
+            implicitWidth: 8
+            implicitHeight: 8
+            radius: Tokens.radiusFull
+            color: Timers.running ? "#f59e0b" : Tokens.islandSubtext
+        }
+
+        Text {
+            text: Timers.label
+            color: Tokens.islandSubtext
+            font.family: Tokens.fontFamily
+            font.pixelSize: Tokens.typeLabelSmall
+            font.weight: Font.Medium
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+        }
+
+        Text {
+            text: Timers.remainingText
+            color: Timers.running ? "#f59e0b" : Tokens.islandText
+            font.family: Tokens.fontMono
+            font.pixelSize: Tokens.typeLabelMedium
+            font.weight: Font.Bold
+        }
+    }
+
     // 4. Live: Mídia tocando (Capa 22px + Título + Mini Cava)
     RowLayout {
         id: mediaRow
@@ -208,17 +254,20 @@ Item {
             Layout.fillWidth: true
         }
 
-        Row {
-            spacing: 2
+        Item {
+            Layout.preferredWidth: 21
+            Layout.preferredHeight: 16
             Layout.alignment: Qt.AlignVCenter
+
             Repeater {
                 model: 5
                 delegate: Rectangle {
                     required property int index
+                    x: index * 4.5
                     width: 2.5
                     height: 4 + (Cava.bars[index * 2] || 0.12) * 12
+                    y: (16 - height) * 0.5
                     radius: Tokens.radiusFull
-                    anchors.verticalCenter: parent.verticalCenter
                     color: Colors.primary
                     Behavior on height { NumberAnimation { duration: 75 } }
                 }

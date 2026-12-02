@@ -316,6 +316,87 @@ Rectangle {
                 }
             }
 
+            // Reordenar na Dock (← / →) quando fixado
+            RowLayout {
+                visible: root.isPinned
+                Layout.fillWidth: true
+                spacing: 6
+
+                Rectangle {
+                    readonly property bool canLeft: Apps.canMovePinned(root.appId, -1)
+                    Layout.fillWidth: true
+                    implicitHeight: 30
+                    radius: Tokens.radiusSm
+                    color: Tokens.islandCardBg
+                    opacity: canLeft ? 1.0 : 0.4
+
+                    M3StateLayer {
+                        hovered: moveLeftMouse.containsMouse && parent.canLeft
+                        pressed: moveLeftMouse.pressed && parent.canLeft
+                        stateColor: Tokens.islandText
+                    }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+                        M3Icon { name: "chevron_left"; size: 12; color: Tokens.islandText }
+                        Text {
+                            text: "Mover"
+                            color: Tokens.islandText
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+                    }
+
+                    MouseArea {
+                        id: moveLeftMouse
+                        anchors.fill: parent
+                        enabled: parent.canLeft
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: Apps.movePinned(root.appId, -1)
+                    }
+                }
+
+                Rectangle {
+                    readonly property bool canRight: Apps.canMovePinned(root.appId, 1)
+                    Layout.fillWidth: true
+                    implicitHeight: 30
+                    radius: Tokens.radiusSm
+                    color: Tokens.islandCardBg
+                    opacity: canRight ? 1.0 : 0.4
+
+                    M3StateLayer {
+                        hovered: moveRightMouse.containsMouse && parent.canRight
+                        pressed: moveRightMouse.pressed && parent.canRight
+                        stateColor: Tokens.islandText
+                    }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Text {
+                            text: "Mover"
+                            color: Tokens.islandText
+                            font.family: Tokens.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                        }
+                        M3Icon { name: "chevron_right"; size: 12; color: Tokens.islandText }
+                    }
+
+                    MouseArea {
+                        id: moveRightMouse
+                        anchors.fill: parent
+                        enabled: parent.canRight
+                        hoverEnabled: true
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: Apps.movePinned(root.appId, 1)
+                    }
+                }
+            }
+
             // Fixar / Desafixar
             Rectangle {
                 Layout.fillWidth: true

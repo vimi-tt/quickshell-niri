@@ -30,10 +30,12 @@ PanelWindow {
             hoverExitTimer.stop();
             autoHideTimer.stop();
             osdTimer.stop();
+            keyLockTimer.stop();
             toastTimer.stop();
             hovered = false;
             autoHideRevealed = false;
             osdActive = false;
+            keyLockActive = false;
             toastActive = false;
         }
     }
@@ -50,6 +52,7 @@ PanelWindow {
         && !expanded
         && !trayMenuOpen
         && !osdActive
+        && !keyLockActive
         && !toastActive
         && !notifBannerActive
         && !hovered
@@ -70,6 +73,10 @@ PanelWindow {
     property string osdKind: "volume"
     property real osdValue: 0.0
     property bool osdMuted: false
+
+    property bool keyLockActive: false
+    property string keyLockKind: "capslock"
+    property bool keyLockState: false
 
     property bool toastActive: false
     property string toastKind: "charging"
@@ -107,6 +114,7 @@ PanelWindow {
     readonly property string liveKind: {
         if (Activities.recording) return "recording";
         if (Activities.downloading) return "download";
+        if (Timers.active) return "timer";
         if (isPlaying) return "media";
         return "none";
     }
@@ -114,12 +122,14 @@ PanelWindow {
     readonly property string hoverKind: {
         if (Activities.recording) return "recording";
         if (Activities.downloading) return "download";
+        if (Timers.active) return "timer";
         if (isPlaying) return "media";
         return "ws";
     }
 
     readonly property string mode: {
         if (expanded) return "expanded";
+        if (keyLockActive) return "keylock";
         if (osdActive) return "osd";
         if (toastActive) return "toast";
         if (notifBannerActive && bannerNotif !== null) return "notif";
@@ -140,6 +150,29 @@ PanelWindow {
 
     onIsPlayingChanged: Cava.active = isPlaying && Settings.showCava
     Component.onCompleted: Cava.active = isPlaying && Settings.showCava
+
+    readonly property string _activeTrackKey: activePlayer
+        ? ((activePlayer.trackArtist || "") + "|" + (activePlayer.trackTitle || ""))
+        : ""
+
+    on_ActiveTrackKeyChanged: {
+        if (activePlayer && activePlayer.trackTitle) {
+            Lyrics.syncTrack(activePlayer.trackTitle, activePlayer.trackArtist || "", activePlayer.length || 0);
+        } else {
+            Lyrics.syncTrack("", "", 0);
+        }
+    }
+
+    Timer {
+        interval: 250
+        running: islandWindow.isPlaying && Lyrics.hasSynced && (islandWindow.expanded || islandWindow.hovered)
+        repeat: true
+        onTriggered: {
+            if (islandWindow.activePlayer) {
+                Lyrics.updatePosition(islandWindow.activePlayer.position || 0);
+            }
+        }
+    }
     Connections {
         target: Settings
         function onShowCavaChanged() {
@@ -152,6 +185,7 @@ PanelWindow {
             hovered = false;
             System.refresh();
             Audio.refreshSinks();
+            Audio.refreshSinkInputs();
             escapeScope.forceActiveFocus();
         }
     }
@@ -262,11 +296,13 @@ PanelWindow {
         }
     }
 
-    // Escuta eventos de OSD (Áudio e Brilho)
+    // Escuta eventos de OSD (Áudio, Brilho e CapsLock/NumLock)
     Connections {
         target: Audio
         function onOsdTriggered(kind, value, isMuted) {
             if (islandWindow.expanded || islandWindow.suppressedForFullscreenOrGame || !Settings.osdEnabled || !Displays.shouldShowOsd(islandWindow.screen ? islandWindow.screen.name : "")) return;
+            islandWindow.keyLockActive = false;
+            keyLockTimer.stop();
             islandWindow.osdKind = kind;
             islandWindow.osdValue = value;
             islandWindow.osdMuted = isMuted;
@@ -279,11 +315,26 @@ PanelWindow {
         target: Brightness
         function onOsdTriggered(value) {
             if (islandWindow.expanded || islandWindow.suppressedForFullscreenOrGame || !Settings.osdEnabled || !Displays.shouldShowOsd(islandWindow.screen ? islandWindow.screen.name : "")) return;
+            islandWindow.keyLockActive = false;
+            keyLockTimer.stop();
             islandWindow.osdKind = "brightness";
             islandWindow.osdValue = value;
             islandWindow.osdMuted = false;
             islandWindow.osdActive = true;
             osdTimer.restart();
+        }
+    }
+
+    Connections {
+        target: KeyLocks
+        function onKeyLockChanged(kind, active) {
+            if (islandWindow.expanded || islandWindow.suppressedForFullscreenOrGame || !Settings.osdEnabled || !Displays.shouldShowOsd(islandWindow.screen ? islandWindow.screen.name : "")) return;
+            islandWindow.osdActive = false;
+            osdTimer.stop();
+            islandWindow.keyLockKind = kind;
+            islandWindow.keyLockState = active;
+            islandWindow.keyLockActive = true;
+            keyLockTimer.restart();
         }
     }
 
@@ -309,12 +360,40 @@ PanelWindow {
                 batteryPercent
             );
         }
+        function onOcrToast(ok, preview) {
+            islandWindow.showToast(
+                "ocr_done",
+                ok ? "Texto copiado (OCR)" : "OCR",
+                preview || "",
+                -1
+            );
+        }
+    }
+
+    Connections {
+        target: KdeConnect
+        function onActionToast(title, subtitle) {
+            islandWindow.showToast("kdeconnect", title, subtitle, -1);
+        }
+    }
+
+    Connections {
+        target: Timers
+        function onFinished(timerLabel) {
+            islandWindow.showToast("timer_done", "Timer concluído", timerLabel, -1);
+        }
     }
 
     Timer {
         id: osdTimer
         interval: Settings.osdDurationMs
         onTriggered: islandWindow.osdActive = false
+    }
+
+    Timer {
+        id: keyLockTimer
+        interval: 1400
+        onTriggered: islandWindow.keyLockActive = false
     }
 
     Timer {
@@ -367,10 +446,12 @@ PanelWindow {
                 case "expanded": return Settings.islandExpandedWidth;
                 case "notif": return 424;
                 case "toast": return Tokens.islandToastWidth;
+                case "keylock": return Tokens.islandKeyLockWidth;
                 case "osd": return Tokens.islandOsdWidth;
                 case "hover_media": return Tokens.islandHoverMediaWidth;
                 case "hover_recording":
-                case "hover_download": return Tokens.islandHoverActivityWidth;
+                case "hover_download":
+                case "hover_timer": return Tokens.islandHoverActivityWidth;
                 case "hover_ws": return Math.max(Tokens.islandHoverWsWidth, Math.min(540, hoverView.wsBarImplicitWidth + 16));
                 case "live": return Math.max(Tokens.islandLiveWidth, Math.min(340, compactView.contentImplicitWidth + 32));
                 default: return Math.max(Tokens.islandIdleWidth, compactView.contentImplicitWidth + 28);
@@ -382,10 +463,12 @@ PanelWindow {
                 case "expanded": return Tokens.islandExpandedHeight;
                 case "notif": return Math.max(82, Math.min(220, notifBannerView.contentHeight));
                 case "toast": return Tokens.islandToastHeight;
+                case "keylock": return Tokens.islandKeyLockHeight;
                 case "osd": return Tokens.islandOsdHeight;
                 case "hover_media": return Tokens.islandHoverMediaHeight;
                 case "hover_recording":
-                case "hover_download": return Tokens.islandHoverActivityHeight;
+                case "hover_download":
+                case "hover_timer": return Tokens.islandHoverActivityHeight;
                 case "hover_ws": return Tokens.islandHoverWsHeight;
                 case "live": return Tokens.islandLiveHeight;
                 default: return Tokens.islandIdleHeight;
@@ -397,9 +480,11 @@ PanelWindow {
                 case "expanded": return Tokens.radiusXl;
                 case "hover_media": return Tokens.radiusXl;
                 case "hover_recording":
-                case "hover_download": return 26;
+                case "hover_download":
+                case "hover_timer": return 26;
                 case "notif": return 26;
                 case "toast": return 24;
+                case "keylock":
                 case "osd": return 22;
                 case "hover_ws": return 21;
                 case "live": return 18;
@@ -544,6 +629,19 @@ PanelWindow {
             kind: islandWindow.osdKind
             value: islandWindow.osdValue
             muted: islandWindow.osdMuted
+        }
+
+        // 3b. Estado KeyLock OSD (CapsLock / NumLock)
+        IslandKeyLockOsd {
+            anchors.fill: parent
+            anchors.leftMargin: Tokens.spaceMd
+            anchors.rightMargin: Tokens.spaceMd
+            opacity: islandWindow.mode === "keylock" ? 1.0 : 0.0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic } }
+
+            kind: islandWindow.keyLockKind
+            active: islandWindow.keyLockState
         }
 
         // 4. Estado Toast (Carregador / Bateria Baixa / Bluetooth)
