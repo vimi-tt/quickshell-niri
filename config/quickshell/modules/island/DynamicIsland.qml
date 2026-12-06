@@ -257,7 +257,7 @@ PanelWindow {
         right: true
     }
 
-    exclusiveZone: 0
+    exclusiveZone: -1
     color: "transparent"
     WlrLayershell.layer: (expanded || trayMenuOpen) ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: (expanded || trayMenuOpen) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -428,7 +428,12 @@ PanelWindow {
     Rectangle {
         id: pill
         anchors.top: parent.top
-        anchors.topMargin: islandWindow.isHidden ? -(pill.height + 16) : Settings.islandTopMargin
+        anchors.topMargin: {
+            if (islandWindow.isHidden) return -(pill.height + 16);
+            if (!Settings.globalMenuEnabled) return Settings.islandTopMargin;
+            if (islandWindow.mode === "idle" || islandWindow.mode === "live") return 3;
+            return 6;
+        }
         anchors.horizontalCenter: parent.horizontalCenter
         opacity: islandWindow.isHidden ? 0.0 : 1.0
 
@@ -487,8 +492,8 @@ PanelWindow {
                 case "keylock":
                 case "osd": return 22;
                 case "hover_ws": return 21;
-                case "live": return 18;
-                default: return 16;
+                case "live": return 13;
+                default: return 13;
             }
         }
 

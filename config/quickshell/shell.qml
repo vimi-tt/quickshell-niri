@@ -4,6 +4,7 @@ import Quickshell.Io
 import QtQuick
 import "services"
 import "modules/island"
+import "modules/globalmenu"
 import "modules/dock"
 import "modules/launcher"
 import "modules/settings"
@@ -154,6 +155,22 @@ ShellRoot {
         function test(kind: string): void { Notifications.triggerTestNotification(kind); }
     }
 
+    IpcHandler {
+        target: "globalmenu"
+        function toggle(): void {
+            Settings.globalMenuEnabled = !Settings.globalMenuEnabled;
+            Settings.save();
+        }
+        function enable(): void {
+            Settings.globalMenuEnabled = true;
+            Settings.save();
+        }
+        function disable(): void {
+            Settings.globalMenuEnabled = false;
+            Settings.save();
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -164,6 +181,18 @@ ShellRoot {
 
             WallpaperLayer {
                 screen: modelData
+            }
+
+            TopBar {
+                screen: modelData
+                onOpenSettings: root.settingsOpen = true
+                onOpenWallpaper: root.wallpaperOpen = true
+                onOpenLauncher: {
+                    root.launcherMode = "apps";
+                    root.launcherOpen = true;
+                }
+                onOpenLock: root.lockSession()
+                onOpenSession: root.sessionOpen = true
             }
 
             DynamicIsland {

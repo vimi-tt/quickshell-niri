@@ -37,18 +37,18 @@ QtObject {
     readonly property real statePressed: 0.12
     readonly property real stateDisabled: 0.38
 
-    // Dimensões e paleta iOS da Dynamic Island
-    readonly property color islandBg: "#050507"
+    // Dimensões e paleta estilo Mac Notch da Dynamic Island
+    readonly property color islandBg: "#0A0A0A"
     readonly property color islandCardBg: "#121216"
     readonly property color islandCardAltBg: "#1b1b21"
     readonly property color islandBorder: Qt.rgba(1, 1, 1, 0.11)
     readonly property color islandText: "#f5f5f7"
     readonly property color islandSubtext: "#a1a1aa"
 
-    readonly property int islandIdleWidth: 112
-    readonly property int islandIdleHeight: 32
-    readonly property int islandLiveHeight: 36
-    readonly property int islandLiveWidth: 256
+    readonly property int islandIdleWidth: 104
+    readonly property int islandIdleHeight: 26
+    readonly property int islandLiveHeight: 26
+    readonly property int islandLiveWidth: 216
     readonly property int islandHoverWsWidth: 304
     readonly property int islandHoverWsHeight: 42
     readonly property int islandHoverActivityWidth: 336

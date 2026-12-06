@@ -24,6 +24,7 @@ Singleton {
     property bool showTrayInHover: true
     property bool showCava: true
     property bool showSessionInControl: true
+    property bool globalMenuEnabled: true
 
     readonly property string clockFormat: {
         if (use12HourClock) return islandShowClockSeconds ? "hh:mm:ss AP" : "hh:mm AP";
@@ -168,6 +169,7 @@ Singleton {
             showTrayInHover: showTrayInHover,
             showCava: showCava,
             showSessionInControl: showSessionInControl,
+            globalMenuEnabled: globalMenuEnabled,
 
             dockEnabled: dockEnabled,
             dockAutoHide: dockAutoHide,
@@ -256,6 +258,7 @@ Singleton {
         showTrayInHover = true;
         showCava = true;
         showSessionInControl = true;
+        globalMenuEnabled = true;
 
         dockEnabled = true;
         dockAutoHide = true;
@@ -359,6 +362,7 @@ Singleton {
                         if (typeof d.showTrayInHover === "boolean") root.showTrayInHover = d.showTrayInHover;
                         if (typeof d.showCava === "boolean") root.showCava = d.showCava;
                         if (typeof d.showSessionInControl === "boolean") root.showSessionInControl = d.showSessionInControl;
+                        if (typeof d.globalMenuEnabled === "boolean") root.globalMenuEnabled = d.globalMenuEnabled;
 
                         if (typeof d.dockEnabled === "boolean") root.dockEnabled = d.dockEnabled;
                         if (typeof d.dockAutoHide === "boolean") root.dockAutoHide = d.dockAutoHide;
