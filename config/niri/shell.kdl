@@ -75,13 +75,33 @@ window-rule {
     clip-to-geometry true
 }
 
+// Switcher de janelas recentes (Alt+Tab / Mod+Tab) no padrão Material Design 3
+recent-windows {
+    debounce-ms 750
+    open-delay-ms 120
+
+    highlight {
+        active-color "#4f378be6"
+        urgent-color "#8c1d18e6"
+        padding 24
+        corner-radius 16
+    }
+
+    previews {
+        max-height 400
+        max-scale 0.5
+    }
+}
+
 binds {
-    // Acionado por toque único na tecla Super via keyd (leftmeta -> F13)
-    F13 hotkey-overlay-title="Abrir Launcher (Super)" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
-    Mod+Space hotkey-overlay-title="Abrir Launcher" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    // Acionado por toque único na tecla Super via keyd (leftmeta -> F13; no XKB evdev KEY_F13 = XF86Tools)
+    F13 hotkey-overlay-title="Abrir Spotlight (Super)" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    XF86Tools hotkey-overlay-title=null { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+V hotkey-overlay-title="Abrir Histórico do Clipboard" { spawn "qs" "ipc" "call" "launcher" "clipboard"; }
     Mod+I hotkey-overlay-title="Expandir Ilha Dinâmica" { spawn "qs" "ipc" "call" "island" "toggle"; }
     Mod+Comma hotkey-overlay-title="Configurações do Shell" { spawn "qs" "ipc" "call" "settings" "toggle"; }
     Super+Alt+W hotkey-overlay-title="Galeria de Wallpapers" { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
     Super+Alt+P hotkey-overlay-title="Menu de Sessão & Energia" { spawn "qs" "ipc" "call" "session" "toggle"; }
+    Print hotkey-overlay-title="Captura de Tela (Região)" { spawn "qs" "ipc" "call" "screenshot" "region"; }
+    Ctrl+Print hotkey-overlay-title="Captura de Tela (Monitor)" { spawn "qs" "ipc" "call" "screenshot" "screen"; }
 }

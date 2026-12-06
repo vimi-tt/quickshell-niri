@@ -13,6 +13,7 @@ Singleton {
     property int activeWorkspaceIndex: 1
     property string focusedOutput: ""
     property bool overviewOpen: false
+    signal requestScreenshot(string mode)
 
     readonly property bool hasWindowsOnActiveWorkspace: {
         if (activeWorkspaceId < 0) return windows.length > 0;
@@ -357,11 +358,11 @@ Singleton {
     }
 
     function screenshotRegion() {
-        Quickshell.execDetached(["niri", "msg", "action", "screenshot"]);
+        requestScreenshot("region");
     }
 
     function screenshotScreen() {
-        Quickshell.execDetached(["niri", "msg", "action", "screenshot-screen"]);
+        requestScreenshot("screen");
     }
 
     function screenshotWindow() {

@@ -12,6 +12,7 @@ import "modules/wallpaper"
 import "modules/lock"
 import "modules/session"
 import "modules/notifications"
+import "modules/screenshot"
 
 ShellRoot {
     id: root
@@ -27,6 +28,8 @@ ShellRoot {
     property bool wallpaperOpen: false
     property bool sessionOpen: false
     property bool lockOpen: false
+    property bool screenshotOpen: false
+    property string screenshotMode: "region"
     signal islandCommand(string action)
 
     IpcHandler {
@@ -80,11 +83,12 @@ ShellRoot {
     }
 
     function _closeOverlays(): bool {
-        const hadOverlay = root.launcherOpen || root.settingsOpen || root.wallpaperOpen || root.sessionOpen;
+        const hadOverlay = root.launcherOpen || root.settingsOpen || root.wallpaperOpen || root.sessionOpen || root.screenshotOpen;
         root.launcherOpen = false;
         root.settingsOpen = false;
         root.wallpaperOpen = false;
         root.sessionOpen = false;
+        root.screenshotOpen = false;
         return hadOverlay;
     }
 
@@ -168,6 +172,35 @@ ShellRoot {
         function disable(): void {
             Settings.globalMenuEnabled = false;
             Settings.save();
+        }
+    }
+
+    IpcHandler {
+        target: "screenshot"
+        function open(): void {
+            root.screenshotMode = "region";
+            root.screenshotOpen = true;
+        }
+        function toggle(): void {
+            if (!root.screenshotOpen) root.screenshotMode = "region";
+            root.screenshotOpen = !root.screenshotOpen;
+        }
+        function region(): void {
+            root.screenshotMode = "region";
+            root.screenshotOpen = true;
+        }
+        function screen(): void {
+            root.screenshotMode = "screen";
+            root.screenshotOpen = true;
+        }
+        function close(): void { root.screenshotOpen = false; }
+    }
+
+    Connections {
+        target: Niri
+        function onRequestScreenshot(mode) {
+            root.screenshotMode = mode || "region";
+            root.screenshotOpen = true;
         }
     }
 
@@ -261,6 +294,13 @@ ShellRoot {
                 active: root.sessionOpen && isTargetScreen
                 onRequestClose: root.sessionOpen = false
                 onRequestLock: root.lockSession()
+            }
+
+            ScreenshotOverlay {
+                screen: modelData
+                initialMode: root.screenshotMode
+                active: root.screenshotOpen && isTargetScreen
+                onRequestClose: root.screenshotOpen = false
             }
         }
     }
