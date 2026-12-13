@@ -71,6 +71,29 @@ confirm_install() {
   [[ -z "$reply" || "$reply" =~ ^[SsYy]$ ]]
 }
 
+map_package() {
+  local distro="$1"
+  local cmd="$2"
+  case "$distro:$cmd" in
+    pika:wl-copy|debian:wl-copy|ubuntu:wl-copy|fedora:wl-copy|arch:wl-copy|cachyos:wl-copy|endeavouros:wl-copy)
+      echo "wl-clipboard" ;;
+    pika:wpctl|debian:wpctl|ubuntu:wpctl|fedora:wpctl|arch:wpctl|cachyos:wpctl|endeavouros:wpctl)
+      echo "wireplumber" ;;
+    pika:pactl|debian:pactl|ubuntu:pactl|fedora:pactl)
+      echo "pulseaudio-utils" ;;
+    arch:pactl|cachyos:pactl|endeavouros:pactl)
+      echo "libpulse" ;;
+    pika:notify-send|debian:notify-send|ubuntu:notify-send)
+      echo "libnotify-bin" ;;
+    fedora:notify-send|arch:notify-send|cachyos:notify-send|endeavouros:notify-send)
+      echo "libnotify" ;;
+    arch:python3|cachyos:python3|endeavouros:python3)
+      echo "python" ;;
+    *)
+      echo "$cmd" ;;
+  esac
+}
+
 install_packages() {
   local distro="$1"
   shift
@@ -78,20 +101,18 @@ install_packages() {
   local pkgs=()
 
   for item in "${missing[@]}"; do
-    case "$item" in
-      wl-copy) pkgs+=("wl-clipboard") ;;
-      wpctl)   pkgs+=("wireplumber") ;;
-      *)       pkgs+=("$item") ;;
-    esac
+    pkgs+=("$(map_package "$distro" "$item")")
   done
 
   case "$distro" in
     pika|debian|ubuntu)
       log "Pacotes a instalar via apt: ${pkgs[*]}"
       if confirm_install "Deseja iniciar a instalação das dependências agora?"; then
-        run_cmd sudo apt-get update
-        run_cmd sudo apt-get install -y "${pkgs[@]}"
-        ok "Dependências instaladas."
+        if ! run_cmd sudo apt-get update || ! run_cmd sudo apt-get install -y "${pkgs[@]}"; then
+          warn "Alguns pacotes não puderam ser instalados via apt. Continuando com os symlinks..."
+        else
+          ok "Dependências instaladas."
+        fi
       else
         warn "Instalação de pacotes pulada pelo usuário."
       fi
@@ -107,8 +128,11 @@ install_packages() {
       if [[ -n "$aur_helper" ]]; then
         log "Pacotes a instalar via $aur_helper: ${pkgs[*]}"
         if confirm_install "Deseja iniciar a instalação das dependências agora?"; then
-          run_cmd "$aur_helper" -S --needed "${pkgs[@]}"
-          ok "Dependências instaladas."
+          if ! run_cmd "$aur_helper" -S --needed "${pkgs[@]}"; then
+            warn "Alguns pacotes não puderam ser instalados via $aur_helper. Continuando com os symlinks..."
+          else
+            ok "Dependências instaladas."
+          fi
         fi
       else
         warn "Nenhum helper AUR (paru/yay) encontrado. Instale manualmente: ${pkgs[*]}"
@@ -117,8 +141,11 @@ install_packages() {
     fedora)
       log "Pacotes a instalar via dnf: ${pkgs[*]}"
       if confirm_install "Deseja iniciar a instalação das dependências agora?"; then
-        run_cmd sudo dnf install -y "${pkgs[@]}"
-        ok "Dependências instaladas."
+        if ! run_cmd sudo dnf install -y "${pkgs[@]}"; then
+          warn "Alguns pacotes não puderam ser instalados via dnf. Continuando com os symlinks..."
+        else
+          ok "Dependências instaladas."
+        fi
       fi
       ;;
     *)
@@ -129,7 +156,7 @@ install_packages() {
 
 check_dependencies() {
   local missing=()
-  local cmds=(niri matugen cava brightnessctl wpctl wl-copy python3)
+  local cmds=(niri matugen cava brightnessctl wpctl wl-copy grim wtype pactl notify-send python3)
 
   if ! command -v qs >/dev/null 2>&1 && ! command -v quickshell >/dev/null 2>&1; then
     missing+=("quickshell")
