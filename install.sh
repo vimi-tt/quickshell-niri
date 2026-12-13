@@ -248,7 +248,16 @@ setup_symlinks() {
     if [[ -L "$NIRI_TARGET" ]] && [[ "$(readlink -f "$NIRI_TARGET")" == "$NIRI_SRC" ]]; then
       ok "Symlink do Niri já aponta para $NIRI_SRC"
     else
-      run_cmd ln -sf "$NIRI_SRC" "$NIRI_TARGET"
+      if [[ -e "$NIRI_TARGET" || -L "$NIRI_TARGET" ]]; then
+        if ! $NO_BACKUP; then
+          local niri_backup="${NIRI_TARGET}.bak.$(date +%Y%m%d-%H%M%S)"
+          warn "Arquivo existente encontrado em $NIRI_TARGET. Fazendo backup em: $niri_backup"
+          run_cmd mv "$NIRI_TARGET" "$niri_backup"
+        else
+          run_cmd rm -f "$NIRI_TARGET"
+        fi
+      fi
+      run_cmd ln -s "$NIRI_SRC" "$NIRI_TARGET"
       ok "Snippet do Niri linkado em $NIRI_TARGET"
     fi
   fi
