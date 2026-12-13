@@ -50,9 +50,11 @@ Scope {
         }
     }
 
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+
     function startFreeze() {
         const out = root.outputName || "default";
-        const path = "/tmp/qs_freeze_" + out.replace(/[^a-zA-Z0-9_-]/g, "_") + "_" + Date.now() + ".png";
+        const path = root.runtimeDir + "/qs_freeze_" + out.replace(/[^a-zA-Z0-9_-]/g, "_") + "_" + Date.now() + ".png";
         root.freezePath = path;
         const cmd = root.outputName
             ? ["grim", "-o", root.outputName, path]
@@ -138,7 +140,8 @@ if action in ("save", "both"):
     img.save(out_file, "PNG")
     target_for_clip = out_file
 else:
-    target_for_clip = "/tmp/qs_shot_clip.png"
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    target_for_clip = os.path.join(runtime_dir, "qs_shot_clip.png")
     img.save(target_for_clip, "PNG")
 
 if action in ("copy", "both"):
@@ -149,8 +152,8 @@ summary = "Captura salva e copiada" if action == "both" else ("Captura copiada" 
 body = os.path.basename(out_file) if action in ("save", "both") else "Imagem na área de transferência"
 subprocess.run(["notify-send", "-a", "Captura de Tela", "-i", target_for_clip, summary, body], check=False)
 
-if action == "copy" and os.path.exists("/tmp/qs_shot_clip.png"):
-    os.remove("/tmp/qs_shot_clip.png")
+if action == "copy" and os.path.exists(target_for_clip):
+    os.remove(target_for_clip)
 `;
 
         exportProc.command = [
