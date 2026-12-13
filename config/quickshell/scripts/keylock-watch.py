@@ -40,9 +40,9 @@ def main():
 
     ticks = 0
     while True:
-        time.sleep(0.08)
+        time.sleep(0.20)
         ticks += 1
-        if ticks >= 40 or not caps_paths or not num_paths:
+        if ticks >= 150 or not caps_paths or not num_paths:
             ticks = 0
             caps_paths = find_leds("capslock")
             num_paths = find_leds("numlock")

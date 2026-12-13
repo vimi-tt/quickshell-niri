@@ -43,9 +43,24 @@ Singleton {
         }
     }
 
-    // Atualiza periodicamente caso o brilho mude por atalho de teclado
+    // Escuta eventos udev de backlight para atualização imediata com baixo consumo
+    Process {
+        id: udevMonitor
+        running: root.available
+        command: ["udevadm", "monitor", "--kernel", "--subsystem-match=backlight"]
+
+        stdout: SplitParser {
+            onRead: data => {
+                if (data && data.indexOf("backlight") !== -1) {
+                    if (!reader.running) reader.running = true;
+                }
+            }
+        }
+    }
+
+    // Fallback periódico lento caso o driver não emita eventos udev
     Timer {
-        interval: 1500
+        interval: 15000
         running: true
         repeat: true
         onTriggered: {

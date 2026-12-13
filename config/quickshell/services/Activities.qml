@@ -99,14 +99,15 @@ Singleton {
         onTriggered: root.recordingSeconds += 1
     }
 
+    readonly property string downloadWatchScript: (Quickshell.env("HOME") || "/home/vimi") + "/.config/quickshell/scripts/download-watch.py"
+
     Timer {
-        interval: 2000
+        interval: root.recording ? 2000 : 10000
         running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: {
             if (!recProc.running) recProc.running = true;
-            if (!dlProc.running) dlProc.running = true;
         }
     }
 
@@ -136,16 +137,11 @@ Singleton {
         }
     }
 
-    // Detecta arquivos de download em andamento em ~/Downloads (ou XDG Downloads)
+    // Detecta arquivos de download em andamento via inotify (download-watch.py)
     Process {
         id: dlProc
-        command: [
-            "sh", "-c",
-            "dir=\"${XDG_DOWNLOAD_DIR:-$HOME/Downloads}\"; " +
-            "[ -d \"$dir\" ] || { echo 'none'; exit 0; }; " +
-            "f=$(find \"$dir\" -maxdepth 1 -type f \\( -name '*.part' -o -name '*.crdownload' -o -name '*.aria2' -o -name '*.tmp' \\) -printf '%T@|%s|%f\\n' 2>/dev/null | sort -nr | head -n1); " +
-            "if [ -n \"$f\" ]; then echo \"$f\"; else echo 'none'; fi"
-        ]
+        running: true
+        command: ["python3", "-u", root.downloadWatchScript]
 
         stdout: SplitParser {
             onRead: data => {
