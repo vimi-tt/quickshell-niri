@@ -209,7 +209,7 @@ check_optional_dependencies() {
 }
 
 setup_symlinks() {
-  mkdir -p "$(dirname "$QS_TARGET")"
+  run_cmd mkdir -p "$(dirname "$QS_TARGET")"
 
   if [[ -L "$QS_TARGET" ]]; then
     local current_target
