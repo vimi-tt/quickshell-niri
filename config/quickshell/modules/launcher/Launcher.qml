@@ -31,12 +31,11 @@ PanelWindow {
     readonly property string homeDir: Quickshell.env("HOME") || "/home/vimi"
     readonly property string cacheDir: homeDir + "/.cache/quickshell"
     readonly property string usageFile: cacheDir + "/spotlight_app_usage.json"
-    readonly property string fileIndexCache: cacheDir + "/spotlight_file_index.txt"
     readonly property string todosFile: cacheDir + "/spotlight_todos.json"
 
     property var appUsage: ({})
-    property var fileIndex: []
-    property bool indexReady: false
+    readonly property var fileIndex: FileIndex.fileIndex
+    readonly property bool indexReady: FileIndex.indexReady
     property var todos: []
 
     // Progresso animado para entrada/saída suave
@@ -63,7 +62,6 @@ PanelWindow {
     Component.onCompleted: {
         loadUsageProc.running = true;
         loadTodosProc.running = true;
-        loadFileIndexProc.running = true;
     }
 
     onActiveChanged: {
@@ -177,66 +175,9 @@ PanelWindow {
         saveTodos(next);
     }
 
-    // --- Indexação de Arquivos (Spotlight) ---
-    function applyFileIndex(raw) {
-        const lines = (raw || "").trim().split("\n");
-        const out = [];
-        for (let i = 0; i < lines.length; i++) {
-            if (lines[i]) out.push(lines[i]);
-        }
-        fileIndex = out;
-        indexReady = true;
-    }
-
-    Process {
-        id: loadFileIndexProc
-        command: ["sh", "-c", "[ -s \"$1\" ] && cat \"$1\" || echo '__EMPTY__'", "_", launcherWindow.fileIndexCache]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const raw = (text || "").trim();
-                if (raw === "" || raw === "__EMPTY__") {
-                    reindexFilesProc.running = true;
-                } else {
-                    launcherWindow.applyFileIndex(raw);
-                }
-            }
-        }
-    }
-
-    Process {
-        id: reindexFilesProc
-        command: [
-            "bash", "-c",
-            "mkdir -p \"$1\" && find \"$2\" " +
-            "-not -path '*/.*' -not -path '*/node_modules/*' -not -path '*/.git/*' " +
-            "-not -path '*/target/*' -not -path '*/dist/*' -not -path '*/__pycache__/*' " +
-            "-type f -printf '%T@ %p\\n' 2>/dev/null | sort -rn | cut -d' ' -f2- | head -n 8000 | tee \"$3\"",
-            "_", launcherWindow.cacheDir, launcherWindow.homeDir, launcherWindow.fileIndexCache
-        ]
-        stdout: StdioCollector {
-            onStreamFinished: launcherWindow.applyFileIndex(text)
-        }
-    }
-
-    Timer {
-        interval: 15 * 60 * 1000
-        running: true
-        repeat: true
-        onTriggered: if (!reindexFilesProc.running) reindexFilesProc.running = true
-    }
-
+    // --- Indexação de Arquivos (delegada ao singleton FileIndex) ---
     function searchFiles(query, limit) {
-        const q = (query || "").trim().toLowerCase();
-        if (q === "") return fileIndex.slice(0, limit || 40);
-        const out = [];
-        for (let i = 0; i < fileIndex.length; i++) {
-            const p = fileIndex[i];
-            if (p.toLowerCase().indexOf(q) !== -1) {
-                out.push(p);
-                if (out.length >= (limit || 40)) break;
-            }
-        }
-        return out;
+        return FileIndex.searchFiles(query, limit);
     }
 
     function runShellCommand(cmd) {
@@ -620,7 +561,7 @@ PanelWindow {
 
     function executeAction(actionId) {
         if (actionId === "reindex") {
-            if (!reindexFilesProc.running) reindexFilesProc.running = true;
+            FileIndex.reindex();
             showToast("Reindexando arquivos em segundo plano...");
             return;
         }
