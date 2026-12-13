@@ -1,5 +1,10 @@
-// Integração Material Design 3 + quickshell-niri para o compositor Niri
+// Integração ObsidianUI + quickshell-niri para o compositor Niri
 // Incluído em ~/.config/niri/config.kdl via: include "shell.kdl"
+
+// Evita tela preta em jogos/aplicativos em tela cheia (direct scanout no amdgpu / XWayland)
+debug {
+    disable-direct-scanout
+}
 
 spawn-at-startup "qs"
 
@@ -28,18 +33,18 @@ layout {
 
     border {
         on
-        width 2
-        active-color "#d0bcff"
-        inactive-color "#49454f"
-        urgent-color "#f2b8b5"
+        width 1
+        active-color "#e4e4e7"
+        inactive-color "#27272a"
+        urgent-color "#f87171"
     }
 
     shadow {
         on
-        softness 28
+        softness 32
         spread 2
-        offset x=0 y=6
-        color "#00000055"
+        offset x=0 y=8
+        color "#00000080"
     }
 
     struts {
@@ -71,20 +76,20 @@ animations {
 }
 
 window-rule {
-    geometry-corner-radius 16
+    geometry-corner-radius 12
     clip-to-geometry true
 }
 
-// Switcher de janelas recentes (Alt+Tab / Mod+Tab) no padrão Material Design 3
+// Switcher de janelas recentes (Alt+Tab / Mod+Tab) no padrão ObsidianUI
 recent-windows {
     debounce-ms 750
     open-delay-ms 120
 
     highlight {
-        active-color "#4f378be6"
-        urgent-color "#8c1d18e6"
+        active-color "#27272ae6"
+        urgent-color "#7f1d1de6"
         padding 24
-        corner-radius 16
+        corner-radius 12
     }
 
     previews {

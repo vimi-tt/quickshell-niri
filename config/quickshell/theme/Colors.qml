@@ -3,47 +3,47 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Paleta reativa Material 3 (Dark) — atualizada ao vivo pelo Matugen
+// Paleta reativa ObsidianUI (Dark Monochrome + Accent) — atualizada ao vivo pelo Matugen
 Singleton {
     id: root
 
     readonly property string paletteFile: (Quickshell.env("HOME") || "/home/vimi") + "/.config/quickshell/palette.json"
 
-    property color primary: "#d0bcff"
-    property color onPrimaryColor: "#381e72"
-    property color primaryContainer: "#4f378b"
-    property color onPrimaryContainerColor: "#eaddff"
+    property color primary: "#fafafa"
+    property color onPrimaryColor: "#09090b"
+    property color primaryContainer: "#27272a"
+    property color onPrimaryContainerColor: "#fafafa"
 
-    property color secondary: "#ccc2dc"
-    property color onSecondaryColor: "#332d41"
-    property color secondaryContainer: "#4a4458"
-    property color onSecondaryContainerColor: "#e8def8"
+    property color secondary: "#d4d4d8"
+    property color onSecondaryColor: "#18181b"
+    property color secondaryContainer: "#1f1f23"
+    property color onSecondaryContainerColor: "#e4e4e7"
 
-    property color tertiary: "#efb8c8"
-    property color onTertiaryColor: "#492532"
-    property color tertiaryContainer: "#633b48"
-    property color onTertiaryContainerColor: "#ffd8e4"
+    property color tertiary: "#8cb4ff"
+    property color onTertiaryColor: "#09090b"
+    property color tertiaryContainer: "#1e293b"
+    property color onTertiaryContainerColor: "#dbeafe"
 
-    property color surface: "#141218"
-    property color surfaceDim: "#141218"
-    property color surfaceContainerLowest: "#0f0d13"
-    property color surfaceContainerLow: "#1d1b20"
-    property color surfaceContainer: "#211f26"
-    property color surfaceContainerHigh: "#2b2930"
-    property color surfaceContainerHighest: "#36343b"
+    property color surface: "#09090b"
+    property color surfaceDim: "#09090b"
+    property color surfaceContainerLowest: "#050507"
+    property color surfaceContainerLow: "#0f0f12"
+    property color surfaceContainer: "#141418"
+    property color surfaceContainerHigh: "#1c1c21"
+    property color surfaceContainerHighest: "#27272a"
 
-    property color onSurfaceColor: "#e6e0e9"
-    property color onSurfaceVariant: "#cac4d0"
-    property color outline: "#938f99"
-    property color outlineVariant: "#49454f"
+    property color onSurfaceColor: "#fafafa"
+    property color onSurfaceVariant: "#a1a1aa"
+    property color outline: "#52525b"
+    property color outlineVariant: "#27272a"
 
-    property color inverseSurface: "#e6e0e9"
-    property color inverseOnSurface: "#322f35"
+    property color inverseSurface: "#fafafa"
+    property color inverseOnSurface: "#18181b"
 
-    property color error: "#f2b8b5"
-    property color onErrorColor: "#601410"
-    property color errorContainer: "#8c1d18"
-    property color onErrorContainerColor: "#f9dedc"
+    property color error: "#f87171"
+    property color onErrorColor: "#450a0a"
+    property color errorContainer: "#7f1d1d"
+    property color onErrorContainerColor: "#fee2e2"
 
     readonly property color scrim: "#000000"
 

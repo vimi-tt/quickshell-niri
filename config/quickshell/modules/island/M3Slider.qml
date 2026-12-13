@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../../theme"
 import "../../components"
 
-// Slider Material 3 Expressive (trilha espessa + gap + handle vertical)
+// Slider ObsidianUI (trilha fina contínua + thumb circular de precisão)
 RowLayout {
     id: root
 
@@ -18,12 +18,14 @@ RowLayout {
 
     spacing: Tokens.spaceSm
 
-    // Botão de ícone à esquerda (36x36)
+    // Botão de ícone à esquerda (34x34)
     Rectangle {
-        implicitWidth: 36
-        implicitHeight: 36
-        radius: Tokens.radiusFull
+        implicitWidth: 34
+        implicitHeight: 34
+        radius: Tokens.radiusSm
         color: root.muted ? Colors.errorContainer : Colors.surfaceContainerHighest
+        border.width: 1
+        border.color: root.muted ? Colors.withAlpha(Colors.error, 0.40) : Tokens.islandBorderSubtle
 
         Behavior on color { ColorAnimation { duration: Tokens.animFast } }
 
@@ -49,15 +51,14 @@ RowLayout {
         }
     }
 
-    // Área interativa da trilha M3 Expressive
+    // Área interativa da trilha ObsidianUI
     Item {
         id: trackArea
         Layout.fillWidth: true
-        implicitHeight: 32
+        implicitHeight: 28
 
-        readonly property real handleWidth: dragArea.pressed ? 3 : 4
-        readonly property real handleGap: 5
-        readonly property real usableWidth: Math.max(1, width - handleWidth)
+        readonly property real thumbSize: dragArea.pressed ? 16 : 14
+        readonly property real usableWidth: Math.max(1, width - thumbSize)
         property real visualValue: root.clampedValue
 
         Behavior on visualValue {
@@ -65,56 +66,46 @@ RowLayout {
             NumberAnimation { duration: Tokens.animInstant; easing.type: Easing.OutCubic }
         }
 
-        readonly property real handleX: visualValue * usableWidth
+        readonly property real thumbX: visualValue * usableWidth
 
-        // Trilha ativa (esquerda)
+        // Trilha de fundo contínua
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
-            width: Math.max(0, trackArea.handleX - trackArea.handleGap)
-            height: 14
-            radius: 7
-            color: root.activeColor
-            visible: width > 2
-
-            Behavior on color { ColorAnimation { duration: Tokens.animFast } }
-        }
-
-        // Trilha inativa (direita)
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
-            width: Math.max(0, trackArea.width - (trackArea.handleX + trackArea.handleWidth + trackArea.handleGap))
-            height: 14
-            radius: 7
+            height: 6
+            radius: Tokens.radiusFull
             color: Colors.surfaceContainerHighest
-            visible: width > 2
+            border.width: 1
+            border.color: Tokens.islandBorderSubtle
 
-            // Stop dot M3 na extremidade direita
+            // Preenchimento ativo
             Rectangle {
-                anchors.right: parent.right
-                anchors.rightMargin: 5
-                anchors.verticalCenter: parent.verticalCenter
-                width: 4
-                height: 4
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.max(0, Math.min(parent.width, trackArea.thumbX + trackArea.thumbSize * 0.5))
                 radius: Tokens.radiusFull
                 color: root.activeColor
-                opacity: 0.65
-                visible: parent.width > 14
+
+                Behavior on color { ColorAnimation { duration: Tokens.animFast } }
             }
         }
 
-        // Handle vertical Material 3
+        // Thumb circular de precisão
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            x: trackArea.handleX
-            width: trackArea.handleWidth
-            height: dragArea.pressed ? 28 : 24
+            x: trackArea.thumbX
+            width: trackArea.thumbSize
+            height: trackArea.thumbSize
             radius: Tokens.radiusFull
             color: root.activeColor
+            border.width: 2
+            border.color: Tokens.islandBg
 
-            Behavior on height { NumberAnimation { duration: Tokens.animInstant; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: Tokens.animInstant; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Tokens.animInstant; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Tokens.animFast } }
         }
 
         MouseArea {

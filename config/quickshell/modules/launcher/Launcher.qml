@@ -759,7 +759,7 @@ PanelWindow {
             + Math.min(Math.max(launcherWindow.currentModel.length, 1), 7) * 54
             + 34
         ))
-        radius: 22
+        radius: Tokens.radiusXl
         color: Tokens.islandBg
         border.width: 1
         border.color: Tokens.islandBorder

@@ -40,6 +40,7 @@ PanelWindow {
     }
 
     visible: Displays.shouldShowDock(screen ? screen.name : "")
+        && (!suppressedForFullscreenOrGame || dockContainer.opacity > 0.01)
 
     // Visibilidade da Dock: "always" (sempre), "smart" (oculta só com janela tiled no monitor), "autohide" (oculta sempre)
     readonly property bool shouldShow: {
@@ -261,7 +262,7 @@ PanelWindow {
 
             width: dockRow.implicitWidth + 28
             height: Settings.dockIconSize + 20
-            radius: Math.round(height * 0.44)
+            radius: Tokens.radiusXl
 
             color: Colors.withAlpha(Tokens.islandBg, Settings.surfaceOpacity)
             border.width: Settings.borderOpacity > 0.005 ? 1 : 0

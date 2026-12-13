@@ -98,7 +98,7 @@ PanelWindow {
 
         width: Math.min(840, parent.width - 48)
         height: Math.min(600, parent.height - 64)
-        radius: 22
+        radius: Tokens.radiusXl
         color: Tokens.islandBg
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, Settings.effectiveBorderOpacity)

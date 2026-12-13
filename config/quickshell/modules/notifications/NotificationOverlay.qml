@@ -107,7 +107,7 @@ PanelWindow {
                         id: cardRect
                         width: parent.width
                         implicitHeight: cardContent.implicitHeight + 24 + (progressTrack.visible ? 4 : 0)
-                        radius: Math.round(16 * Settings.cornerRadiusScale)
+                        radius: Math.round(Tokens.radiusLg * Settings.cornerRadiusScale)
                         color: Colors.withAlpha(Tokens.islandBg, Math.min(0.98, Settings.surfaceOpacity + 0.02))
                         border.width: 1
                         border.color: cardHost.isCritical

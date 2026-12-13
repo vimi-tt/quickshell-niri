@@ -59,28 +59,28 @@ Rectangle {
             }
         }
 
-        // Switch pill estilo Material 3 / Noctalia
+        // Switch compacto estilo ObsidianUI
         Rectangle {
-            implicitWidth: 44
-            implicitHeight: 24
+            implicitWidth: 40
+            implicitHeight: 22
             radius: Tokens.radiusFull
             color: root.checked ? Colors.primary : Tokens.islandCardAltBg
-            border.width: root.checked ? 0 : 1
-            border.color: Qt.rgba(1, 1, 1, 0.14)
+            border.width: 1
+            border.color: root.checked ? Colors.primary : Tokens.islandBorderStrong
 
             Behavior on color { ColorAnimation { duration: Tokens.animFast } }
+            Behavior on border.color { ColorAnimation { duration: Tokens.animFast } }
 
             Rectangle {
-                width: root.checked ? 18 : 14
-                height: root.checked ? 18 : 14
+                width: 16
+                height: 16
                 radius: Tokens.radiusFull
                 anchors.verticalCenter: parent.verticalCenter
-                x: root.checked ? (parent.width - width - 3) : 5
+                x: root.checked ? (parent.width - width - 3) : 3
                 color: root.checked ? Colors.onPrimaryColor : Tokens.islandSubtext
 
                 Behavior on x { SpringAnimation { spring: 6.0; damping: 0.45; epsilon: 0.2 } }
-                Behavior on width { NumberAnimation { duration: Tokens.animFast } }
-                Behavior on height { NumberAnimation { duration: Tokens.animFast } }
+                Behavior on color { ColorAnimation { duration: Tokens.animFast } }
             }
         }
     }

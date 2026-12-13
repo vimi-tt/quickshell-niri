@@ -16,12 +16,12 @@ QtObject {
     readonly property int typeLabelMedium: 12
     readonly property int typeLabelSmall: 11
 
-    // Raios de borda (Material 3 Shape Scale)
-    readonly property int radiusXs: 6
-    readonly property int radiusSm: 10
-    readonly property int radiusMd: 14
-    readonly property int radiusLg: 20
-    readonly property int radiusXl: 28
+    // Raios de borda (ObsidianUI — base 0.5rem / 8px)
+    readonly property int radiusXs: 4
+    readonly property int radiusSm: 8
+    readonly property int radiusMd: 10
+    readonly property int radiusLg: 14
+    readonly property int radiusXl: 18
     readonly property int radiusFull: 999
 
     // Espaçamentos (grade 4px)
@@ -31,18 +31,20 @@ QtObject {
     readonly property int spaceLg: 16
     readonly property int spaceXl: 24
 
-    // State layers Material 3
-    readonly property real stateHover: 0.08
+    // State layers ObsidianUI
+    readonly property real stateHover: 0.07
     readonly property real stateFocus: 0.12
-    readonly property real statePressed: 0.12
+    readonly property real statePressed: 0.14
     readonly property real stateDisabled: 0.38
 
-    // Dimensões e paleta estilo Mac Notch da Dynamic Island
-    readonly property color islandBg: "#0A0A0A"
-    readonly property color islandCardBg: "#121216"
-    readonly property color islandCardAltBg: "#1b1b21"
-    readonly property color islandBorder: Qt.rgba(1, 1, 1, 0.11)
-    readonly property color islandText: "#f5f5f7"
+    // Superfícies, bordas e paleta ObsidianUI
+    readonly property color islandBg: "#09090b"
+    readonly property color islandCardBg: "#111114"
+    readonly property color islandCardAltBg: "#18181c"
+    readonly property color islandBorder: Qt.rgba(1, 1, 1, 0.10)
+    readonly property color islandBorderSubtle: Qt.rgba(1, 1, 1, 0.06)
+    readonly property color islandBorderStrong: Qt.rgba(1, 1, 1, 0.16)
+    readonly property color islandText: "#fafafa"
     readonly property color islandSubtext: "#a1a1aa"
 
     readonly property int islandIdleWidth: 104

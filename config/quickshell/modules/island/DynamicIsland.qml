@@ -67,6 +67,7 @@ PanelWindow {
     }
 
     visible: Displays.shouldShowIsland(screen ? screen.name : "")
+        && (!suppressedForFullscreenOrGame || pill.opacity > 0.01)
 
     // Estados transitórios: OSD, Toast (Bateria/Bluetooth) e Notificação
     property bool osdActive: false
@@ -486,14 +487,14 @@ PanelWindow {
                 case "hover_media": return Tokens.radiusXl;
                 case "hover_recording":
                 case "hover_download":
-                case "hover_timer": return 26;
-                case "notif": return 26;
-                case "toast": return 24;
+                case "hover_timer": return Tokens.radiusLg;
+                case "notif": return Tokens.radiusLg;
+                case "toast": return Tokens.radiusLg;
                 case "keylock":
-                case "osd": return 22;
-                case "hover_ws": return 21;
-                case "live": return 13;
-                default: return 13;
+                case "osd": return Tokens.radiusMd;
+                case "hover_ws": return Tokens.radiusMd;
+                case "live": return 12;
+                default: return 12;
             }
         }
 

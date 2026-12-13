@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../theme"
 
-// Quick Settings Tile (Operate dark surface + shape morph + ação lateral opcional)
+// Quick Settings Tile (ObsidianUI dark surface + crisp 1px ring + ação lateral opcional)
 Rectangle {
     id: root
 
@@ -35,15 +35,17 @@ Rectangle {
     }
 
     implicitHeight: 56
-    radius: checked ? Tokens.radiusLg : Tokens.radiusMd
+    radius: Tokens.radiusMd
     color: bgRole
-    border.width: checked ? 0 : 1
-    border.color: Qt.rgba(1, 1, 1, 0.06)
+    border.width: 1
+    border.color: checked
+        ? (destructive ? Colors.withAlpha(Colors.error, 0.45) : Tokens.islandBorderStrong)
+        : Tokens.islandBorderSubtle
     opacity: enabled ? 1.0 : Tokens.stateDisabled
     scale: tileMouse.pressed ? 0.97 : 1.0
 
     Behavior on color { ColorAnimation { duration: Tokens.animFast } }
-    Behavior on radius { NumberAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic } }
+    Behavior on border.color { ColorAnimation { duration: Tokens.animFast } }
     Behavior on scale { NumberAnimation { duration: Tokens.animInstant; easing.type: Easing.OutCubic } }
 
     M3StateLayer {
@@ -71,12 +73,12 @@ Rectangle {
         Rectangle {
             implicitWidth: 34
             implicitHeight: 34
-            radius: root.checked ? Tokens.radiusFull : Tokens.radiusSm
+            radius: Tokens.radiusSm
             color: root.checked
                 ? Colors.withAlpha(root.fgRole, 0.14)
                 : Tokens.islandCardAltBg
-
-            Behavior on radius { NumberAnimation { duration: Tokens.animFast; easing.type: Easing.OutCubic } }
+            border.width: 1
+            border.color: root.checked ? Colors.withAlpha(root.fgRole, 0.16) : Tokens.islandBorderSubtle
 
             M3Icon {
                 anchors.centerIn: parent

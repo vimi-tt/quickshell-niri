@@ -23,16 +23,15 @@ Item {
     readonly property int hoverDistance: (Settings.dockMagnification && hoveredIndex >= 0) ? Math.abs(dockIndex - hoveredIndex) : 99
     readonly property real targetScale: {
         if (btnMouse.pressed) return 0.94;
-        if (hoverDistance === 0) return 1.24;
-        if (hoverDistance === 1) return 1.11;
-        if (hoverDistance === 2) return 1.04;
+        if (hoverDistance === 0) return 1.16;
+        if (hoverDistance === 1) return 1.08;
+        if (hoverDistance === 2) return 1.03;
         return 1.0;
     }
     readonly property real targetLiftY: {
         if (btnMouse.pressed) return 1;
-        if (hoverDistance === 0) return -7;
-        if (hoverDistance === 1) return -3;
-        if (hoverDistance === 2) return -1;
+        if (hoverDistance === 0) return -2;
+        if (hoverDistance === 1) return -1;
         return 0;
     }
 

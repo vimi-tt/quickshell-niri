@@ -96,7 +96,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(680, parent.width - 48)
         height: contentCol.implicitHeight + 44
-        radius: 24
+        radius: Tokens.radiusXl
         color: Tokens.islandBg
         border.width: 1
         border.color: Tokens.islandBorder

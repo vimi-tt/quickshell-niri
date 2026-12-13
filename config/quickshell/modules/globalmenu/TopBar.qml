@@ -47,6 +47,12 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell:topbar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    // Máscara de entrada restrita às pílulas laterais para não bloquear a Dynamic Island no centro
+    mask: Region {
+        item: leftRow
+        Region { item: rightPill }
+    }
+
     RowLayout {
         id: leftRow
         anchors.left: parent.left
@@ -60,7 +66,7 @@ PanelWindow {
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: 32
             implicitHeight: 26
-            radius: 13
+            radius: Tokens.radiusSm
             color: root.systemMenuOpen
                 ? Colors.primaryContainer
                 : (sysMouse.containsMouse
@@ -98,7 +104,7 @@ PanelWindow {
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: menuPillRow.implicitWidth + 16
             implicitHeight: 26
-            radius: 13
+            radius: Tokens.radiusSm
             clip: true
             color: Colors.withAlpha(Tokens.islandBg, Math.max(0.90, Settings.surfaceOpacity))
             border.width: Settings.effectiveBorderOpacity > 0.005 ? 1 : 0
@@ -177,7 +183,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         implicitWidth: rightRow.implicitWidth + 20
         implicitHeight: 26
-        radius: 13
+        radius: Tokens.radiusSm
         color: Colors.withAlpha(Tokens.islandBg, Math.max(0.90, Settings.surfaceOpacity))
         border.width: Settings.effectiveBorderOpacity > 0.005 ? 1 : 0
         border.color: Qt.rgba(1, 1, 1, Settings.effectiveBorderOpacity)
