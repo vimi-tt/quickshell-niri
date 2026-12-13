@@ -23,8 +23,11 @@ Singleton {
     property var availableIconThemes: []
     property string activeIconTheme: "Hatter"
     property int iconIndexVersion: 0
-    readonly property string configFile: (Quickshell.env("HOME") || "/home/vimi") + "/.config/quickshell/dock-pinned.json"
-    readonly property string iconScript: (Quickshell.env("HOME") || "/home/vimi") + "/.config/quickshell/scripts/icon-index.py"
+    readonly property string homeDir: Quickshell.env("HOME") || "/home/vimi"
+    readonly property string stateDir: Quickshell.env("XDG_STATE_HOME") || (homeDir + "/.local/state")
+    readonly property string defaultConfigFile: (Quickshell.env("XDG_CONFIG_HOME") || (homeDir + "/.config")) + "/quickshell/dock-pinned.json"
+    readonly property string configFile: stateDir + "/quickshell/dock-pinned.json"
+    readonly property string iconScript: (Quickshell.env("XDG_CONFIG_HOME") || (homeDir + "/.config")) + "/quickshell/scripts/icon-index.py"
 
     Component.onCompleted: {
         loadPinned();
@@ -96,7 +99,7 @@ Singleton {
         const json = JSON.stringify(pinnedApps, null, 2);
         Quickshell.execDetached([
             "sh", "-c",
-            "printf '%s\\n' \"$1\" > \"$2\"",
+            "mkdir -p \"$(dirname \"$2\")\" && printf '%s\\n' \"$1\" > \"$2\"",
             "_", json, configFile
         ]);
     }
@@ -149,7 +152,13 @@ Singleton {
 
     Process {
         id: loadProc
-        command: ["sh", "-c", "[ -r \"$1\" ] && cat \"$1\" || echo ''", "_", root.configFile]
+        command: [
+            "sh", "-c",
+            "if [ -r \"$1\" ]; then cat \"$1\"; " +
+            "elif [ -r \"$2\" ]; then mkdir -p \"$(dirname \"$1\")\" && cp \"$2\" \"$1\" 2>/dev/null || true; cat \"$2\"; " +
+            "else echo ''; fi",
+            "_", root.configFile, root.defaultConfigFile
+        ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = (text || "").trim();
