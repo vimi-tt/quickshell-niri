@@ -171,6 +171,14 @@ check_optional_dependencies() {
   if [[ ${#missing_opt[@]} -gt 0 ]]; then
     warn "Dependências opcionais ausentes (recursos extras): ${missing_opt[*]}"
   fi
+
+  if [[ -r /etc/pam.d/login ]]; then
+    ok "Serviço PAM 'login' encontrado em /etc/pam.d/login."
+  elif [[ -r /etc/pam.d/system-auth || -r /etc/pam.d/common-auth || -r /etc/pam.d/swaylock ]]; then
+    warn "Serviço PAM '/etc/pam.d/login' ausente; fallback PAM do sistema encontrado."
+  else
+    warn "Nenhum serviço PAM utilizável encontrado em /etc/pam.d (esperado: login). A tela de bloqueio não será ativada."
+  fi
 }
 
 setup_symlinks() {

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Services.Mpris
@@ -13,6 +14,9 @@ Scope {
 
     property bool locked: false
     readonly property bool lockSecure: sessionLock.secure
+    property string pamService: "login"
+    property bool pamChecked: false
+    property bool pamAvailable: false
     signal unlocked()
     property string password: ""
     property bool authenticating: false
@@ -39,8 +43,22 @@ Scope {
         return list.length > 0 ? list[0] : null;
     }
 
+    function warnPamUnavailable() {
+        console.warn("[LockScreen] Nenhum serviço PAM utilizável encontrado em /etc/pam.d; bloqueio desativado.");
+        Quickshell.execDetached([
+            "notify-send", "-u", "critical", "-a", "Quickshell",
+            "Bloqueio de tela indisponível",
+            "Serviço PAM 'login' não encontrado em /etc/pam.d. Verifique a configuração PAM."
+        ]);
+    }
+
     onLockedChanged: {
         if (locked) {
+            if (pamChecked && !pamAvailable) {
+                warnPamUnavailable();
+                unlocked();
+                return;
+            }
             password = "";
             errorText = "";
             authenticating = false;
@@ -105,9 +123,36 @@ Scope {
         }
     }
 
+    Process {
+        id: pamCheckProc
+        running: true
+        command: [
+            "sh", "-c",
+            "for s in login system-auth common-auth swaylock; do " +
+            "  if [ -r \"/etc/pam.d/$s\" ]; then echo \"$s\"; exit 0; fi; " +
+            "done; echo 'NONE'"
+        ]
+        stdout: SplitParser {
+            onRead: data => {
+                const svc = (data || "").trim();
+                lockRoot.pamChecked = true;
+                if (svc && svc !== "NONE") {
+                    lockRoot.pamService = svc;
+                    lockRoot.pamAvailable = true;
+                } else {
+                    lockRoot.pamAvailable = false;
+                    if (lockRoot.locked) {
+                        lockRoot.warnPamUnavailable();
+                        lockRoot.unlocked();
+                    }
+                }
+            }
+        }
+    }
+
     PamContext {
         id: pam
-        config: "swaylock"
+        config: lockRoot.pamService
         user: lockRoot.currentUser
 
         onPamMessage: {
@@ -140,7 +185,7 @@ Scope {
 
     WlSessionLock {
         id: sessionLock
-        locked: lockRoot.locked
+        locked: lockRoot.locked && lockRoot.pamAvailable
 
         onLockStateChanged: {
             if (!sessionLock.locked && lockRoot.locked) {
