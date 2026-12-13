@@ -532,13 +532,46 @@ Singleton {
     }
 
     signal requestLock()
+    signal requestLockForSuspend()
+
+    property bool lockSecure: false
+    property bool _pendingSuspend: false
+    property bool _pendingSleepInhibit: false
+    readonly property string sleepInhibitScript: (Quickshell.env("HOME") || "/home/vimi") + "/.config/quickshell/scripts/sleep-inhibit.py"
+
+    function setLockSecure(secure) {
+        lockSecure = !!secure;
+        if (lockSecure) {
+            if (_pendingSleepInhibit) {
+                _pendingSleepInhibit = false;
+                if (sleepInhibitProc.running) {
+                    sleepInhibitProc.write("ready\n");
+                }
+            }
+            if (_pendingSuspend) {
+                _pendingSuspend = false;
+                Quickshell.execDetached(["systemctl", "suspend"]);
+            }
+        }
+    }
+
+    function cancelPendingSuspend() {
+        _pendingSuspend = false;
+        _pendingSleepInhibit = false;
+    }
 
     function lockSession() {
         requestLock();
     }
 
     function suspendSession() {
-        Quickshell.execDetached(["systemctl", "suspend"]);
+        if (lockSecure) {
+            _pendingSuspend = false;
+            Quickshell.execDetached(["systemctl", "suspend"]);
+            return;
+        }
+        _pendingSuspend = true;
+        requestLockForSuspend();
     }
 
     function rebootSession() {
@@ -568,5 +601,30 @@ Singleton {
         interval: 1200
         repeat: false
         onTriggered: root.refresh()
+    }
+
+    Process {
+        id: sleepInhibitProc
+        running: true
+        stdinEnabled: true
+        command: ["python3", "-u", root.sleepInhibitScript]
+
+        stdout: SplitParser {
+            onRead: data => {
+                const line = (data || "").trim();
+                if (line === "prepare_for_sleep") {
+                    if (root.lockSecure) {
+                        if (sleepInhibitProc.running) {
+                            sleepInhibitProc.write("ready\n");
+                        }
+                    } else {
+                        root._pendingSleepInhibit = true;
+                        root.requestLockForSuspend();
+                    }
+                } else if (line === "resumed") {
+                    root.refresh();
+                }
+            }
+        }
     }
 }

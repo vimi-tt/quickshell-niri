@@ -12,6 +12,7 @@ Scope {
     id: lockRoot
 
     property bool locked: false
+    readonly property bool lockSecure: sessionLock.secure
     signal unlocked()
     property string password: ""
     property bool authenticating: false

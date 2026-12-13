@@ -116,9 +116,12 @@ ShellRoot {
     }
 
     LockScreen {
+        id: lockScreen
         locked: root.lockOpen
+        onLockSecureChanged: System.setLockSecure(lockScreen.lockSecure)
         onUnlocked: {
             lockDelayTimer.stop();
+            System.cancelPendingSuspend();
             root.lockOpen = false;
         }
     }
@@ -127,6 +130,9 @@ ShellRoot {
         target: System
         function onRequestLock() {
             root.lockSession();
+        }
+        function onRequestLockForSuspend() {
+            root.lockImmediately();
         }
     }
 
