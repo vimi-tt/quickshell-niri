@@ -275,7 +275,7 @@ main() {
   ok "Configuração concluída!"
   log "Próximos passos:"
   echo "  1. Inclua 'include \"shell.kdl\"' no seu ~/.config/niri/config.kdl"
-  echo "     (já inclui autostart do qs e atalho Mod+Space para o Launcher)"
+  echo "     (já inclui autostart do qs e atalho F13 para o Launcher)"
   echo "  2. Teste o shell com: qs"
 }
 
